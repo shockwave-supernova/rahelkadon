@@ -1,0 +1,5 @@
+- Initial independent release of Rahelkadon by Rachel Levieva
+- UnifiedPush VAPID key fix for Mastodon 5.0+, status overview, and manual re-registration
+- Native Quote Posts, v2 filter blur action, and Mastodon 4.3/5.0+ notification support
+- Automatic URL tracker cleaning and EXIF stripping on image upload
+- Profile Boosts tab, Copy post text, custom LibreTranslate server, and clean UI toggles

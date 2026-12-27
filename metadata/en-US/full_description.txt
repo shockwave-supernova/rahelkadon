@@ -1,0 +1,11 @@
+Rahelkadon is an independent, privacy-focused Android client for Mastodon (4.3 / 5.0+) and the Fediverse, maintained by Rachel Levieva.
+
+Features:
+- Full UnifiedPush support with VAPID key normalization, status view, and one-tap re-registration
+- Native Mastodon Quote Posts and v2 server-side filters (including blur)
+- Automatic URL tracking parameter sanitization and EXIF metadata stripping on image upload
+- Dedicated Boosts tab on profiles
+- Copy clean post text and translate posts via instance API or custom LibreTranslate server
+- Clean UI options to hide link preview cards and search trends
+
+Source code: https://github.com/shockwave-supernova/rahelkadon

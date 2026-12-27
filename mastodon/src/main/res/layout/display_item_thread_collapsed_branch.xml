@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:minHeight="40dp"
+	android:gravity="center_vertical"
+	android:orientation="horizontal"
+	android:paddingStart="16dp"
+	android:paddingEnd="16dp"
+	android:paddingTop="6dp"
+	android:paddingBottom="10dp"
+	android:background="?android:selectableItemBackground">
+
+	<ImageView
+		android:id="@+id/icon"
+		android:layout_width="18dp"
+		android:layout_height="18dp"
+		android:layout_marginEnd="6dp"
+		android:importantForAccessibility="no"
+		android:src="@drawable/ic_fluent_chevron_down_20_filled"
+		android:tint="?colorM3Primary" />
+
+	<TextView
+		android:id="@+id/text"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:singleLine="true"
+		android:ellipsize="end"
+		android:textAppearance="@style/m3_label_large"
+		android:textColor="?colorM3Primary" />
+
+</LinearLayout>

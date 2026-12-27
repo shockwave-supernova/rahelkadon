@@ -1,0 +1,1 @@
+Независимый клиент Mastodon с UnifiedPush и поддержкой API 5.0+
