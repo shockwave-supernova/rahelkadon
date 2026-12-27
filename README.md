@@ -35,4 +35,5 @@ Bitcoin (BTC): `bc1qvmm7xnx6usk6p8fscp056d2lm4rdyklrfz8mm0`
 ## Author & License
 
 - **Author / Maintainer**: Rachel Levieva
+- **Based on**: [Moshidon](https://github.com/LucasGGamerM/moshidon) and [Mastodon for Android](https://github.com/mastodon/mastodon-android)
 - **License**: [GPL-3.0](./LICENSE)
