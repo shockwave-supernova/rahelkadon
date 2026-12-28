@@ -160,6 +160,7 @@
 	<string name="ra_unifiedpush_not_selected">Not selected</string>
 	<string name="ra_unifiedpush_sub_active">Active</string>
 	<string name="ra_unifiedpush_sub_inactive">Inactive</string>
+	<string name="ra_unifiedpush_last_error">Last error: %s</string>
 	<string name="ra_reregister_push">Re-register push</string>
 	<string name="ra_reregister_push_success">Push re-registration requested</string>
 	<string name="ra_reregister_push_failed">Failed to re-register push notifications</string>

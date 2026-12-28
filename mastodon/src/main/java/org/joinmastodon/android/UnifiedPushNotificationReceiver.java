@@ -6,12 +6,15 @@ import android.util.Log;
 
 import org.jetbrains.annotations.NotNull;
 import org.joinmastodon.android.api.MastodonAPIController;
+import org.joinmastodon.android.api.PushSubscriptionManager;
 import org.joinmastodon.android.api.requests.notifications.GetNotificationByID;
 import org.joinmastodon.android.api.session.AccountSession;
 import org.joinmastodon.android.api.session.AccountSessionManager;
+import org.joinmastodon.android.events.PushSubscriptionUpdatedEvent;
 import org.joinmastodon.android.model.Notification;
 import org.joinmastodon.android.model.PaginatedResponse;
 import org.joinmastodon.android.model.PushNotification;
+import org.joinmastodon.android.utils.UnifiedPushHelper;
 import org.unifiedpush.android.connector.FailedReason;
 import org.unifiedpush.android.connector.MessagingReceiver;
 import org.unifiedpush.android.connector.data.PublicKeySet;
@@ -38,12 +41,16 @@ public class UnifiedPushNotificationReceiver extends MessagingReceiver{
 		Log.d(TAG, "onNewEndpoint: New Endpoint " + endpoint.getUrl() + " for "+ instance);
 		AccountSession account = AccountSessionManager.getInstance().tryGetAccount(instance);
 		if (account != null) {
+			PushSubscriptionManager psm = account.getPushSubscriptionManager();
 			PublicKeySet ks = endpoint.getPubKeySet();
 			if (ks != null && !TextUtils.isEmpty(ks.getPubKey()) && !TextUtils.isEmpty(ks.getAuth())){
-				account.getPushSubscriptionManager().registerAccountForPush(account.pushSubscription, true, endpoint.getUrl(), ks.getPubKey(), ks.getAuth());
+				String p256dh = PushSubscriptionManager.normalizeBase64UrlKey(ks.getPubKey());
+				String auth = PushSubscriptionManager.normalizeBase64UrlKey(ks.getAuth());
+				psm.saveUnifiedPushEndpoint(endpoint.getUrl(), p256dh, auth, true);
+				psm.registerAccountForPush(account.pushSubscription, true, endpoint.getUrl(), p256dh, auth);
 			} else {
-
-				account.getPushSubscriptionManager().registerAccountForPush(account.pushSubscription, endpoint.getUrl());
+				psm.saveUnifiedPushEndpoint(endpoint.getUrl(), null, null, true);
+				psm.registerAccountForPush(account.pushSubscription, endpoint.getUrl());
 			}
 		}
 	}
@@ -51,11 +58,15 @@ public class UnifiedPushNotificationReceiver extends MessagingReceiver{
 	@Override
 	public void onRegistrationFailed(@NotNull Context context, @NotNull FailedReason reason, @NotNull String instance) {
 
-		Log.d(TAG, "onRegistrationFailed: " + instance);
+		Log.e(TAG, "onRegistrationFailed: " + instance + " reason=" + reason);
 
 		AccountSession account = AccountSessionManager.getInstance().tryGetAccount(instance);
-		if (account != null)
-			account.getPushSubscriptionManager().registerAccountForPush(null);
+		if (account != null) {
+			account.getPushSubscriptionManager().setLastRegistrationError("UnifiedPush: " + reason.name());
+			if (!UnifiedPushHelper.isUnifiedPushEnabled(context) && PushSubscriptionManager.isFcmAvailable()) {
+				account.getPushSubscriptionManager().registerAccountForPush(account.pushSubscription);
+			}
+		}
 	}
 
 	@Override
@@ -64,8 +75,19 @@ public class UnifiedPushNotificationReceiver extends MessagingReceiver{
 		Log.d(TAG, "onUnregistered: " + instance);
 
 		AccountSession account = AccountSessionManager.getInstance().tryGetAccount(instance);
-		if (account != null)
-			account.getPushSubscriptionManager().registerAccountForPush(null);
+		if (account != null) {
+			account.getPushSubscriptionManager().clearUnifiedPushEndpoint();
+			if (account.pushSubscription != null
+					&& !TextUtils.isEmpty(account.pushSubscription.endpoint)
+					&& !account.pushSubscription.endpoint.startsWith("https://app.joinmastodon.org/relay-to/fcm/")) {
+				account.pushSubscription.endpoint = null;
+				AccountSessionManager.getInstance().writeAccountsFile();
+			}
+			E.post(new PushSubscriptionUpdatedEvent(account.getID(), false, null));
+			if (!UnifiedPushHelper.isUnifiedPushEnabled(context) && PushSubscriptionManager.isFcmAvailable()) {
+				account.getPushSubscriptionManager().registerAccountForPush(account.pushSubscription);
+			}
+		}
 	}
 
 	@Override

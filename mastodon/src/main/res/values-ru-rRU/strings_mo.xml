@@ -118,6 +118,7 @@
     <string name="ra_unifiedpush_not_selected">Не выбран</string>
     <string name="ra_unifiedpush_sub_active">Активна</string>
     <string name="ra_unifiedpush_sub_inactive">Неактивна</string>
+    <string name="ra_unifiedpush_last_error">Последняя ошибка: %s</string>
     <string name="ra_reregister_push">Перерегистрировать пуши</string>
     <string name="ra_reregister_push_success">Запрос перерегистрации пушей отправлен</string>
     <string name="ra_reregister_push_failed">Не удалось перерегистрировать пуши</string>

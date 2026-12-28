@@ -28,11 +28,13 @@ public class UpdatePushSettings extends MastodonAPIRequest<PushSubscription>{
 
 		public Request(PushSubscription.Alerts alerts, PushSubscription.Policy policy){
 			this.data.alerts=alerts;
+			this.data.policy=policy;
 			this.policy=policy;
 		}
 
 		private static class Data{
 			public PushSubscription.Alerts alerts;
+			public PushSubscription.Policy policy;
 		}
 	}
 }

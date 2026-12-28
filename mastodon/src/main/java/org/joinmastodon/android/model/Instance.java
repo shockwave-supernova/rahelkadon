@@ -196,6 +196,7 @@ public class Instance extends BaseModel{
 		public MediaAttachmentsConfiguration mediaAttachments;
 		public PollsConfiguration polls;
 		public ReactionsConfiguration reactions;
+		public V2.VapidConfiguration vapid;
 	}
 
 	@Parcel
@@ -256,6 +257,7 @@ public class Instance extends BaseModel{
 	@Parcel
 	public static class Pleroma extends BaseModel {
 		public Pleroma.Metadata metadata;
+		public String vapidPublicKey;
 
 		@Parcel
 		public static class Metadata {

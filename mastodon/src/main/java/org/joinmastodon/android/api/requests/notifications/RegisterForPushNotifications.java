@@ -1,6 +1,7 @@
 package org.joinmastodon.android.api.requests.notifications;
 
 import org.joinmastodon.android.api.MastodonAPIRequest;
+import org.joinmastodon.android.api.PushSubscriptionManager;
 import org.joinmastodon.android.model.PushSubscription;
 
 public class RegisterForPushNotifications extends MastodonAPIRequest<PushSubscription>{
@@ -8,11 +9,12 @@ public class RegisterForPushNotifications extends MastodonAPIRequest<PushSubscri
 		super(HttpMethod.POST, "/push/subscription", PushSubscription.class);
 		Request r=new Request();
 		r.subscription.endpoint=endpoint;
-		r.subscription.standard = standard;
+		r.subscription.standard=standard;
 		r.data.alerts=alerts;
+		r.data.policy=policy;
 		r.policy=policy;
-		r.subscription.keys.p256dh=encryptionKey;
-		r.subscription.keys.auth=authKey;
+		r.subscription.keys.p256dh=PushSubscriptionManager.normalizeBase64UrlKey(encryptionKey);
+		r.subscription.keys.auth=PushSubscriptionManager.normalizeBase64UrlKey(authKey);
 		setRequestBody(r);
 	}
 
@@ -35,6 +37,7 @@ public class RegisterForPushNotifications extends MastodonAPIRequest<PushSubscri
 
 		private static class Data{
 			public PushSubscription.Alerts alerts;
+			public PushSubscription.Policy policy;
 		}
 	}
 }

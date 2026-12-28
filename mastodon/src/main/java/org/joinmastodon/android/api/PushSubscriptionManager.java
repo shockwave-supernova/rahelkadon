@@ -11,11 +11,13 @@ import android.util.Base64;
 import android.util.Log;
 
 import org.joinmastodon.android.BuildConfig;
+import org.joinmastodon.android.E;
 import org.joinmastodon.android.MastodonApp;
 import org.joinmastodon.android.api.requests.notifications.RegisterForPushNotifications;
 import org.joinmastodon.android.api.requests.notifications.UpdatePushSettings;
 import org.joinmastodon.android.api.session.AccountSession;
 import org.joinmastodon.android.api.session.AccountSessionManager;
+import org.joinmastodon.android.events.PushSubscriptionUpdatedEvent;
 import org.joinmastodon.android.model.PushNotification;
 import org.joinmastodon.android.model.PushSubscription;
 import org.joinmastodon.android.utils.UnifiedPushHelper;
@@ -39,6 +41,7 @@ import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Arrays;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
@@ -84,6 +87,8 @@ public class PushSubscriptionManager{
 	private static final String EXTRA_SCOPE = "scope";
 	private static final String KID_VALUE="|ID|1|";
 
+	private static final ConcurrentHashMap<String, String> lastRegistrationErrors=new ConcurrentHashMap<>();
+
 	private static String deviceToken;
 	private String accountID;
 	private PrivateKey privateKey;
@@ -118,7 +123,108 @@ public class PushSubscriptionManager{
 	}
 
 	public static boolean arePushNotificationsAvailable(){
+		return !TextUtils.isEmpty(deviceToken) || UnifiedPushHelper.isUnifiedPushEnabled(MastodonApp.context);
+	}
+
+	public static boolean isFcmAvailable(){
 		return !TextUtils.isEmpty(deviceToken);
+	}
+
+	public static String normalizeBase64UrlKey(String key){
+		if(TextUtils.isEmpty(key))
+			return key;
+		String stripped=key.replaceAll("\\s+", "");
+		try{
+			boolean hasStandardChars=stripped.indexOf('+')>=0 || stripped.indexOf('/')>=0;
+			byte[] decoded=Base64.decode(stripped, hasStandardChars ? Base64.DEFAULT : Base64.URL_SAFE);
+			return Base64.encodeToString(decoded, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+		}catch(IllegalArgumentException e){
+			return stripped.replace('+', '-').replace('/', '_').replaceAll("=+$", "");
+		}
+	}
+
+	private static String formatError(ErrorResponse error){
+		if(error instanceof MastodonErrorResponse mer){
+			String msg=TextUtils.isEmpty(mer.error) ? "" : mer.error.trim();
+			if(mer.httpStatus>0 && !msg.isEmpty())
+				return "HTTP "+mer.httpStatus+": "+msg;
+			if(mer.httpStatus>0)
+				return "HTTP "+mer.httpStatus;
+			if(!msg.isEmpty())
+				return msg;
+			if(mer.underlyingException!=null && !TextUtils.isEmpty(mer.underlyingException.getMessage()))
+				return mer.underlyingException.getMessage();
+		}
+		return error!=null ? error.toString() : "Unknown error";
+	}
+
+	public void saveUnifiedPushEndpoint(String endpoint, String p256dh, String auth, boolean standard){
+		SharedPreferences.Editor editor=getPrefs().edit()
+				.putString("up_endpoint_"+accountID, endpoint)
+				.putBoolean("up_standard_"+accountID, standard);
+		if(!TextUtils.isEmpty(p256dh))
+			editor.putString("up_p256dh_"+accountID, normalizeBase64UrlKey(p256dh));
+		else
+			editor.remove("up_p256dh_"+accountID);
+		if(!TextUtils.isEmpty(auth))
+			editor.putString("up_auth_"+accountID, normalizeBase64UrlKey(auth));
+		else
+			editor.remove("up_auth_"+accountID);
+		editor.apply();
+	}
+
+	public void clearUnifiedPushEndpoint(){
+		getPrefs().edit()
+				.remove("up_endpoint_"+accountID)
+				.remove("up_p256dh_"+accountID)
+				.remove("up_auth_"+accountID)
+				.remove("up_standard_"+accountID)
+				.apply();
+	}
+
+	public boolean hasSavedUnifiedPushEndpoint(){
+		return !TextUtils.isEmpty(getPrefs().getString("up_endpoint_"+accountID, null));
+	}
+
+	public boolean registerWithSavedUnifiedPushEndpoint(PushSubscription subscription){
+		SharedPreferences prefs=getPrefs();
+		String endpoint=prefs.getString("up_endpoint_"+accountID, null);
+		if(TextUtils.isEmpty(endpoint))
+			return false;
+		String p256dh=prefs.getString("up_p256dh_"+accountID, null);
+		String auth=prefs.getString("up_auth_"+accountID, null);
+		boolean standard=prefs.getBoolean("up_standard_"+accountID, true);
+		if(!TextUtils.isEmpty(p256dh) && !TextUtils.isEmpty(auth)){
+			registerAccountForPush(subscription, standard, endpoint, p256dh, auth);
+		}else{
+			registerAccountForPush(subscription, endpoint);
+		}
+		return true;
+	}
+
+	public void setLastRegistrationError(String error){
+		if(TextUtils.isEmpty(error)){
+			clearLastRegistrationError();
+			return;
+		}
+		lastRegistrationErrors.put(accountID, error);
+		getPrefs().edit().putString("last_error_"+accountID, error).apply();
+		E.post(new PushSubscriptionUpdatedEvent(accountID, false, error));
+	}
+
+	public void clearLastRegistrationError(){
+		lastRegistrationErrors.remove(accountID);
+		getPrefs().edit().remove("last_error_"+accountID).apply();
+	}
+
+	public String getLastRegistrationError(){
+		String error=lastRegistrationErrors.get(accountID);
+		if(error!=null)
+			return error;
+		error=getPrefs().getString("last_error_"+accountID, null);
+		if(error!=null)
+			lastRegistrationErrors.put(accountID, error);
+		return error;
 	}
 
 	public void registerAccountForPush(PushSubscription subscription){
@@ -174,14 +280,19 @@ public class PushSubscriptionManager{
 	}
 
 	public void registerAccountForPush(PushSubscription subscription, Boolean standard, String endpoint, String p256dh, String auth){
+		final PushSubscription requestedSub=subscription!=null ? subscription.clone() : null;
+		final String normalizedP256dh=normalizeBase64UrlKey(p256dh);
+		final String normalizedAuth=normalizeBase64UrlKey(auth);
 		MastodonAPIController.runInBackground(()->{
 			Log.d(TAG, "registerAccountForPush: started for "+accountID);
+			PushSubscription.Alerts alerts=requestedSub==null || requestedSub.alerts==null ? PushSubscription.Alerts.ofAll() : requestedSub.alerts;
+			PushSubscription.Policy policy=requestedSub==null || requestedSub.policy==null ? PushSubscription.Policy.ALL : requestedSub.policy;
 			new RegisterForPushNotifications(endpoint,
 					standard,
-					p256dh,
-					auth,
-					subscription==null ? PushSubscription.Alerts.ofAll() : subscription.alerts,
-					subscription==null ? PushSubscription.Policy.ALL : subscription.policy)
+					normalizedP256dh,
+					normalizedAuth,
+					alerts,
+					policy)
 					.setCallback(new Callback<>(){
 						@Override
 						public void onSuccess(PushSubscription result){
@@ -189,15 +300,24 @@ public class PushSubscriptionManager{
 								AccountSession session=AccountSessionManager.getInstance().tryGetAccount(accountID);
 								if(session==null)
 									return;
+								if(result.policy==null)
+									result.policy=policy;
+								if(result.standard==null || (Boolean.TRUE.equals(standard) && !Boolean.TRUE.equals(result.standard)))
+									result.standard=standard;
 								session.pushSubscription=result;
+								session.needUpdatePushSettings=false;
 								AccountSessionManager.getInstance().writeAccountsFile();
+								clearLastRegistrationError();
 								Log.d(TAG, "Successfully registered "+accountID+" for push notifications");
+								E.post(new PushSubscriptionUpdatedEvent(accountID, true, null));
 							});
 						}
 
 						@Override
 						public void onError(ErrorResponse error){
-
+							String errText=formatError(error);
+							Log.e(TAG, "Failed to register "+accountID+" for push notifications: "+errText);
+							setLastRegistrationError(errText);
 						}
 					})
 					.exec(accountID);
@@ -205,36 +325,98 @@ public class PushSubscriptionManager{
 	}
 
 	public void updatePushSettings(PushSubscription subscription){
-		new UpdatePushSettings(subscription.alerts, subscription.policy)
+		if(subscription==null)
+			return;
+		final PushSubscription desired=subscription.clone();
+		if(desired.alerts==null)
+			desired.alerts=PushSubscription.Alerts.ofAll();
+		if(desired.policy==null)
+			desired.policy=PushSubscription.Policy.ALL;
+
+		AccountSession currentSession=AccountSessionManager.getInstance().tryGetAccount(accountID);
+		if(currentSession==null)
+			return;
+
+		boolean hasServerSubscription=currentSession.pushSubscription!=null
+				&& !TextUtils.isEmpty(currentSession.pushSubscription.endpoint);
+		if(currentSession.pushSubscription==null){
+			PushSubscription localSub=desired.clone();
+			localSub.endpoint=null;
+			currentSession.pushSubscription=localSub;
+		}else{
+			currentSession.pushSubscription.alerts=desired.alerts.clone();
+			currentSession.pushSubscription.policy=desired.policy;
+		}
+		currentSession.needUpdatePushSettings=true;
+		AccountSessionManager.getInstance().writeAccountsFile();
+
+		if(!hasServerSubscription){
+			if(UnifiedPushHelper.isUnifiedPushEnabled(MastodonApp.context)){
+				if(!registerWithSavedUnifiedPushEndpoint(desired)){
+					UnifiedPushHelper.registerAccount(MastodonApp.context, currentSession);
+				}
+			}else if(isFcmAvailable()){
+				registerAccountForPush(desired);
+			}
+			return;
+		}
+
+		new UpdatePushSettings(desired.alerts, desired.policy)
 				.setCallback(new Callback<>(){
 					@Override
 					public void onSuccess(PushSubscription result){
-						AccountSession session=AccountSessionManager.getInstance().tryGetAccount(accountID);
-						if(session==null)
-							return;
-						if(result.policy!=subscription.policy)
-							result.policy=subscription.policy;
-						session.pushSubscription=result;
-						session.needUpdatePushSettings=false;
-						AccountSessionManager.getInstance().writeAccountsFile();
+						MastodonAPIController.runInBackground(()->{
+							AccountSession session=AccountSessionManager.getInstance().tryGetAccount(accountID);
+							if(session==null)
+								return;
+							if(result.policy!=desired.policy)
+								result.policy=desired.policy;
+							if(TextUtils.isEmpty(result.endpoint) && session.pushSubscription!=null)
+								result.endpoint=session.pushSubscription.endpoint;
+							session.pushSubscription=result;
+							session.needUpdatePushSettings=false;
+							AccountSessionManager.getInstance().writeAccountsFile();
+							clearLastRegistrationError();
+							E.post(new PushSubscriptionUpdatedEvent(accountID, true, null));
+						});
 					}
 
 					@Override
 					public void onError(ErrorResponse error){
 						if(error instanceof MastodonErrorResponse mer && mer.httpStatus==404){
 							AccountSession session=AccountSessionManager.getInstance().tryGetAccount(accountID);
-							if(session!=null && UnifiedPushHelper.isUnifiedPushEnabled(MastodonApp.context)){
-								UnifiedPushHelper.registerAccount(MastodonApp.context, session);
-							}else{
-								registerAccountForPush(subscription);
+							if(session!=null){
+								if(session.pushSubscription!=null){
+									session.pushSubscription.endpoint=null;
+									session.pushSubscription.alerts=desired.alerts.clone();
+									session.pushSubscription.policy=desired.policy;
+									AccountSessionManager.getInstance().writeAccountsFile();
+								}
+								if(UnifiedPushHelper.isUnifiedPushEnabled(MastodonApp.context)){
+									if(!registerWithSavedUnifiedPushEndpoint(desired)){
+										UnifiedPushHelper.registerAccount(MastodonApp.context, session);
+									}
+								}else{
+									registerAccountForPush(desired);
+								}
 							}
 						}else{
+							String errText=formatError(error);
+							Log.e(TAG, "Failed to update push settings for "+accountID+": "+errText);
 							AccountSession session=AccountSessionManager.getInstance().tryGetAccount(accountID);
-							if(session==null)
-								return;
-							session.needUpdatePushSettings=true;
-							session.pushSubscription=subscription;
-							AccountSessionManager.getInstance().writeAccountsFile();
+							if(session!=null){
+								session.needUpdatePushSettings=true;
+								if(session.pushSubscription!=null){
+									session.pushSubscription.alerts=desired.alerts.clone();
+									session.pushSubscription.policy=desired.policy;
+								}else{
+									PushSubscription localSub=desired.clone();
+									localSub.endpoint=null;
+									session.pushSubscription=localSub;
+								}
+								AccountSessionManager.getInstance().writeAccountsFile();
+							}
+							setLastRegistrationError(errText);
 						}
 					}
 				})
@@ -392,10 +574,10 @@ public class PushSubscriptionManager{
 	}
 
 	private static void registerAllAccountsForPush(boolean forceReRegister){
-		if(!arePushNotificationsAvailable())
+		if(!isFcmAvailable())
 			return;
 		for(AccountSession session:AccountSessionManager.getInstance().getLoggedInAccounts()){
-			if(session.pushSubscription==null || forceReRegister)
+			if(session.pushSubscription==null || TextUtils.isEmpty(session.pushSubscription.endpoint) || forceReRegister)
 				session.getPushSubscriptionManager().registerAccountForPush(session.pushSubscription);
 			else
 				session.getPushSubscriptionManager().updatePushSettings(session.pushSubscription);
