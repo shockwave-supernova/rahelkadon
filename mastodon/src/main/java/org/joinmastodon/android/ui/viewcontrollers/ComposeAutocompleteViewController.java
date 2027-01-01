@@ -40,7 +40,6 @@ import me.grishka.appkit.api.ErrorResponse;
 import me.grishka.appkit.imageloader.ImageLoaderRecyclerAdapter;
 import me.grishka.appkit.imageloader.ImageLoaderViewHolder;
 import me.grishka.appkit.imageloader.ListImageLoaderWrapper;
-import me.grishka.appkit.imageloader.RecyclerViewDelegate;
 import me.grishka.appkit.imageloader.requests.ImageLoaderRequest;
 import me.grishka.appkit.imageloader.requests.UrlImageLoaderRequest;
 import me.grishka.appkit.utils.BindableViewHolder;
@@ -123,10 +122,12 @@ public class ComposeAutocompleteViewController{
 			}
 		});
 
-		imgLoader=new ListImageLoaderWrapper(activity, list, new RecyclerViewDelegate(list), null);
+		imgLoader=new ListImageLoaderWrapper(activity, list, list, null);
 	}
 
 	public void setText(String text){
+		if(text!=null && text.equals(lastText) && mode!=null)
+			return;
 		if(mode==Mode.USERS){
 			list.removeCallbacks(usersDebouncer);
 		}else if(mode==Mode.HASHTAGS){
@@ -233,9 +234,10 @@ public class ComposeAutocompleteViewController{
 
 	public void reset(){
 		mode=null;
-		users.clear();
-		emojis.clear();
-		hashtags.clear();
+		lastText=null;
+		users=new ArrayList<>();
+		emojis=new ArrayList<>();
+		hashtags=new ArrayList<>();
 	}
 
 	public Mode getMode(){
@@ -301,6 +303,9 @@ public class ComposeAutocompleteViewController{
 	}
 
 	private class UsersAdapter extends UsableRecyclerView.Adapter<UserViewHolder> implements ImageLoaderRecyclerAdapter{
+		private static final int VIEW_TYPE_USER=0x40000001;
+		private static final int VIEW_TYPE_LOADING=0x40000002;
+
 		public UsersAdapter(){
 			super(imgLoader);
 		}
@@ -309,8 +314,8 @@ public class ComposeAutocompleteViewController{
 		@Override
 		public UserViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType){
 			return switch(viewType){
-				case 0 -> new UserViewHolder();
-				case 1 -> new LoadingUserViewHolder();
+				case VIEW_TYPE_USER -> new UserViewHolder();
+				case VIEW_TYPE_LOADING -> new LoadingUserViewHolder();
 				default -> throw new IllegalStateException("Unexpected value: "+viewType);
 			};
 		}
@@ -345,7 +350,7 @@ public class ComposeAutocompleteViewController{
 
 		@Override
 		public int getItemViewType(int position){
-			return isLoading ? 1 : 0;
+			return isLoading ? VIEW_TYPE_LOADING : VIEW_TYPE_USER;
 		}
 	}
 

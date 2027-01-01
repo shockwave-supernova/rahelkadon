@@ -63,14 +63,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import me.grishka.appkit.Nav;
 import me.grishka.appkit.api.Callback;
 import me.grishka.appkit.api.ErrorResponse;
-import me.grishka.appkit.fragments.OnBackPressedListener;
 import me.grishka.appkit.utils.BindableViewHolder;
 import me.grishka.appkit.utils.MergeRecyclerAdapter;
 import me.grishka.appkit.utils.SingleViewRecyclerAdapter;
 import me.grishka.appkit.utils.V;
 import me.grishka.appkit.views.UsableRecyclerView;
 
-public class InstanceCatalogSignupFragment extends InstanceCatalogFragment implements OnBackPressedListener{
+public class InstanceCatalogSignupFragment extends InstanceCatalogFragment{
+	private final Runnable backCallback=()->setSearchQueryMode(false);
 	private MastodonAPIRequest<?> getCategoriesRequest;
 	private String currentCategory="all";
 	private List<CatalogCategory> categories=new ArrayList<>();
@@ -181,6 +181,7 @@ public class InstanceCatalogSignupFragment extends InstanceCatalogFragment imple
 	@Override
 	public void onDestroy(){
 		super.onDestroy();
+		removeBackCallback(backCallback);
 		if(getCategoriesRequest!=null)
 			getCategoriesRequest.cancel();
 	}
@@ -613,17 +614,22 @@ public class InstanceCatalogSignupFragment extends InstanceCatalogFragment imple
 		super.onApplyWindowInsets(insets.replaceSystemWindowInsets(insets.getSystemWindowInsetLeft(), 0, insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom()));
 	}
 
+	private void updateBackCallback(){
+		if(searchQueryMode && isResumed() && !isHidden())
+			addBackCallback(backCallback);
+		else
+			removeBackCallback(backCallback);
+	}
+
 	@Override
-	public boolean onBackPressed(){
-		if(searchQueryMode){
-			setSearchQueryMode(false);
-			return true;
-		}
-		return false;
+	protected void onHidden(){
+		super.onHidden();
+		removeBackCallback(backCallback);
 	}
 
 	private void setSearchQueryMode(boolean enabled){
 		searchQueryMode=enabled;
+		updateBackCallback();
 		RelativeLayout.LayoutParams lp=(RelativeLayout.LayoutParams) searchEdit.getLayoutParams();
 		if(searchQueryMode){
 			filtersScroll.setVisibility(View.GONE);
@@ -649,6 +655,7 @@ public class InstanceCatalogSignupFragment extends InstanceCatalogFragment imple
 	@Override
 	protected void onShown(){
 		super.onShown();
+		updateBackCallback();
 		if(!searchQueryMode){
 
 			focusThing.requestFocus();

@@ -43,13 +43,13 @@ import me.grishka.appkit.Nav;
 import me.grishka.appkit.api.Callback;
 import me.grishka.appkit.api.ErrorResponse;
 import me.grishka.appkit.api.SimpleCallback;
-import me.grishka.appkit.fragments.OnBackPressedListener;
 import me.grishka.appkit.fragments.WindowInsetsAwareFragment;
 import me.grishka.appkit.utils.CubicBezierInterpolator;
 import me.grishka.appkit.utils.V;
 import me.grishka.appkit.views.FragmentRootLinearLayout;
 
-public class CreateListAddMembersFragment extends BaseAccountListFragment implements OnBackPressedListener, AddNewListMembersFragment.Listener{
+public class CreateListAddMembersFragment extends BaseAccountListFragment implements AddNewListMembersFragment.Listener{
+	private final Runnable backCallback=this::dismissSearchFragment;
 	private FollowList followList;
 	private Button nextButton;
 	private View buttonBar;
@@ -150,6 +150,7 @@ public class CreateListAddMembersFragment extends BaseAccountListFragment implem
 		searchFragment.setArguments(args);
 		getChildFragmentManager().beginTransaction().add(R.id.search_fragment, searchFragment).commit();
 		getChildFragmentManager().executePendingTransactions();
+		updateBackCallback();
 		if(lastInsets!=null)
 			searchFragment.onApplyWindowInsets(lastInsets);
 		searchFragmentContainer.setTranslationX(V.dp(100));
@@ -184,6 +185,7 @@ public class CreateListAddMembersFragment extends BaseAccountListFragment implem
 	private void dismissSearchFragment(){
 		if(searchFragment==null || dismissingSearchFragment)
 			return;
+		removeBackCallback(backCallback);
 		dismissingSearchFragment=true;
 		rootView.setVisibility(View.VISIBLE);
 		searchFragmentContainer.animate().translationX(V.dp(100)).alpha(0).setDuration(200).withLayer().setInterpolator(CubicBezierInterpolator.DEFAULT).withEndAction(()->{
@@ -202,13 +204,29 @@ public class CreateListAddMembersFragment extends BaseAccountListFragment implem
 		Nav.finish(this);
 	}
 
+	private void updateBackCallback(){
+		if(searchFragment!=null && !dismissingSearchFragment && isResumed() && !isHidden())
+			addBackCallback(backCallback);
+		else
+			removeBackCallback(backCallback);
+	}
+
 	@Override
-	public boolean onBackPressed(){
-		if(searchFragment!=null){
-			dismissSearchFragment();
-			return true;
-		}
-		return false;
+	protected void onShown(){
+		super.onShown();
+		updateBackCallback();
+	}
+
+	@Override
+	protected void onHidden(){
+		super.onHidden();
+		removeBackCallback(backCallback);
+	}
+
+	@Override
+	public void onDestroy(){
+		super.onDestroy();
+		removeBackCallback(backCallback);
 	}
 
 	@Override

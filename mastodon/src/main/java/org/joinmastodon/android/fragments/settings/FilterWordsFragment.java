@@ -33,10 +33,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import me.grishka.appkit.fragments.OnBackPressedListener;
 import me.grishka.appkit.utils.V;
 
-public class FilterWordsFragment extends BaseSettingsFragment<FilterKeyword> implements OnBackPressedListener{
+public class FilterWordsFragment extends BaseSettingsFragment<FilterKeyword>{
 	private ImageButton fab;
 	private ActionMode actionMode;
 	private ArrayList<ListItem<FilterKeyword>> selectedItems=new ArrayList<>();
@@ -79,13 +78,17 @@ public class FilterWordsFragment extends BaseSettingsFragment<FilterKeyword> imp
 		updateActionModeTitle();
 	}
 
-	@Override
-	public boolean onBackPressed(){
+	private void deliverResult(){
 		Bundle result=new Bundle();
 		result.putParcelableArrayList("words", (ArrayList<? extends Parcelable>) data.stream().map(i->i.parentObject).map(Parcels::wrap).collect(Collectors.toCollection(ArrayList::new)));
 		result.putStringArrayList("deleted", deletedItemIDs);
 		setResult(true, result);
-		return false;
+	}
+
+	@Override
+	public void onDestroy(){
+		deliverResult();
+		super.onDestroy();
 	}
 
 	@Override
@@ -183,6 +186,7 @@ public class FilterWordsFragment extends BaseSettingsFragment<FilterKeyword> imp
 				}
 			}
 			alert.dismiss();
+			deliverResult();
 		});
 		edit.addTextChangedListener(new SimpleTextWatcher(e->saveBtn.setEnabled(e.length()>0)));
 	}
@@ -216,6 +220,7 @@ public class FilterWordsFragment extends BaseSettingsFragment<FilterKeyword> imp
 			if(w.id!=null)
 				deletedItemIDs.add(w.id);
 		}
+		deliverResult();
 	}
 
 	private void enterSelectionMode(boolean selectAll){

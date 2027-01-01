@@ -52,13 +52,12 @@ import me.grishka.appkit.api.Callback;
 import me.grishka.appkit.api.ErrorResponse;
 import me.grishka.appkit.fragments.AppKitFragment;
 import me.grishka.appkit.fragments.LoaderFragment;
-import me.grishka.appkit.fragments.OnBackPressedListener;
 import me.grishka.appkit.imageloader.ViewImageLoader;
 import me.grishka.appkit.imageloader.requests.UrlImageLoaderRequest;
 import me.grishka.appkit.utils.V;
 import me.grishka.appkit.views.FragmentRootLinearLayout;
 
-public class HomeFragment extends AppKitFragment implements OnBackPressedListener, ProvidesAssistContent, HasAccountID {
+public class HomeFragment extends AppKitFragment implements ProvidesAssistContent, HasAccountID {
 	private FragmentRootLinearLayout content;
 	private HomeTabFragment homeTabFragment;
 	private NotificationsFragment notificationsFragment;
@@ -72,6 +71,7 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 	private TextView notificationsBadge;
 
 	private String accountID;
+	private final Runnable backCallback=this::onBackPressed;
 
 	@Override
 	public void onCreate(Bundle savedInstanceState){
@@ -106,6 +106,7 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 	@Override
 	public void onDestroy(){
 		super.onDestroy();
+		removeBackCallback(backCallback);
 		E.unregister(this);
 	}
 
@@ -276,6 +277,7 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 		}
 		int prevTab=currentTab;
 		currentTab=tab;
+		updateBackCallback();
 		getChildFragmentManager().beginTransaction().hide(fragmentForTab(prevTab)).show(newFragment).commit();
 		maybeTriggerLoading(newFragment);
 		if (newFragment instanceof HasFab fabulous && !fabulous.isScrolling()) fabulous.showFab();
@@ -326,19 +328,24 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 		return false;
 	}
 
-	@Override
-	public boolean onBackPressed(){
-		if(currentTab==R.id.tab_profile)
-			if (profileFragment.onBackPressed()) return true;
-		if(currentTab==R.id.tab_search)
-			if (discoverFragment.onBackPressed()) return true;
-		if (currentTab!=R.id.tab_home) {
+	private void updateBackCallback(){
+		if(currentTab!=R.id.tab_home && isResumed() && !isHidden())
+			addBackCallback(backCallback);
+		else
+			removeBackCallback(backCallback);
+	}
+
+	private void onBackPressed(){
+		if(currentTab!=R.id.tab_home){
 			tabBar.selectTab(R.id.tab_home);
 			onTabSelected(R.id.tab_home);
-			return true;
-		} else {
-			return homeTabFragment.onBackPressed();
 		}
+	}
+
+	@Override
+	protected void onHidden(){
+		super.onHidden();
+		removeBackCallback(backCallback);
 	}
 
 	@Override
@@ -354,6 +361,7 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 	@Override
 	protected void onShown(){
 		super.onShown();
+		updateBackCallback();
 		if(currentTab==R.id.tab_notifications){
 			clearNotificationsBadgeAndTray();
 			if(notificationsFragment!=null)

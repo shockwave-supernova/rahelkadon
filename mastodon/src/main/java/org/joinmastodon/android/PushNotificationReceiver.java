@@ -48,11 +48,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import me.grishka.appkit.api.Callback;
 import me.grishka.appkit.api.ErrorResponse;
 import me.grishka.appkit.imageloader.ImageCache;
+import me.grishka.appkit.imageloader.ImageLoaderCallback;
+import me.grishka.appkit.imageloader.requests.ImageLoaderRequest;
 import me.grishka.appkit.imageloader.requests.UrlImageLoaderRequest;
 import me.grishka.appkit.utils.V;
 
@@ -262,7 +266,7 @@ public class PushNotificationReceiver extends BroadcastReceiver{
 					.setPriority(Notification.PRIORITY_DEFAULT)
 					.setDefaults(Notification.DEFAULT_SOUND | Notification.DEFAULT_VIBRATE);
 		}
-		Drawable avatar=ImageCache.getInstance(context).get(new UrlImageLoaderRequest(pn.icon, V.dp(50), V.dp(50)));
+		Drawable avatar=loadImageSync(context, new UrlImageLoaderRequest(pn.icon, V.dp(50), V.dp(50)));
 		Intent contentIntent=new Intent(context, MainActivity.class);
 		contentIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 		contentIntent.putExtra("fromNotification", true);
@@ -353,6 +357,33 @@ public class PushNotificationReceiver extends BroadcastReceiver{
 		}
 
 		nm.notify(accountID, id, builder.build());
+	}
+
+	private Drawable loadImageSync(Context context, ImageLoaderRequest req){
+		ImageCache cache=ImageCache.getInstance(context);
+		Drawable cached=cache.getFromTop(req);
+		if(cached!=null)
+			return cached;
+		Drawable[] holder={null};
+		CountDownLatch latch=new CountDownLatch(1);
+		cache.get(req, null, new ImageLoaderCallback(){
+			@Override
+			public void onImageLoaded(ImageLoaderRequest r, Drawable image){
+				holder[0]=image;
+				latch.countDown();
+			}
+
+			@Override
+			public void onImageLoadingFailed(ImageLoaderRequest r, Throwable error){
+				latch.countDown();
+			}
+		}, true);
+		try{
+			latch.await(5, TimeUnit.SECONDS);
+		}catch(InterruptedException ignored){
+			Thread.currentThread().interrupt();
+		}
+		return holder[0];
 	}
 
 	private Notification.Action buildNotificationAction(Context context, int notificationId, String accountID, org.joinmastodon.android.model.Notification notification, String title, NotificationAction action){

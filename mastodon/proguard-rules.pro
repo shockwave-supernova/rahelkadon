@@ -9,6 +9,8 @@
 -keep class org.joinmastodon.android.** { *; }
 
 -dontwarn android.app.BroadcastOptions
+-dontwarn android.window.OnBackAnimationCallback
+-dontwarn android.window.BackEvent
 
 -keepnames public enum * {
 	*;
@@ -67,3 +69,9 @@
 }
 
 -dontobfuscate
+
+# Preserve Predictive Back callbacks in appkit 1.5.3
+-keep class * implements android.window.OnBackAnimationCallback { *; }
+-keep class * implements android.window.OnBackInvokedCallback { *; }
+-keep class me.grishka.appkit.FragmentStackActivity$* { *; }
+-keep class me.grishka.appkit.views.BottomSheet$* { *; }

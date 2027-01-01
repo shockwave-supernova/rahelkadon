@@ -73,7 +73,6 @@ import me.grishka.appkit.api.ErrorResponse;
 import me.grishka.appkit.imageloader.ImageLoaderRecyclerAdapter;
 import me.grishka.appkit.imageloader.ImageLoaderViewHolder;
 import me.grishka.appkit.imageloader.ListImageLoaderWrapper;
-import me.grishka.appkit.imageloader.RecyclerViewDelegate;
 import me.grishka.appkit.imageloader.requests.ImageLoaderRequest;
 import me.grishka.appkit.imageloader.requests.UrlImageLoaderRequest;
 import me.grishka.appkit.utils.BindableViewHolder;
@@ -209,7 +208,7 @@ public class AccountRelationshipsFragment extends MastodonToolbarFragment implem
 		list.setLayoutManager(new LinearLayoutManager(ctx));
 		list.addItemDecoration(new DividerItemDecoration(ctx, R.attr.colorM3OutlineVariant, 0.5f, 16, 16,
 				vh->vh instanceof AccountRowHolder));
-		imgLoader=new ListImageLoaderWrapper(ctx, list, new RecyclerViewDelegate(list), null);
+		imgLoader=new ListImageLoaderWrapper(ctx, list, list, null);
 		adapter=new RelationshipsAdapter();
 		list.setAdapter(adapter);
 

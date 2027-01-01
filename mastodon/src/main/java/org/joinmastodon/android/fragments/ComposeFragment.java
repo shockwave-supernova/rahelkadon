@@ -140,13 +140,15 @@ import me.grishka.appkit.Nav;
 import me.grishka.appkit.api.Callback;
 import me.grishka.appkit.api.ErrorResponse;
 import me.grishka.appkit.fragments.CustomTransitionsFragment;
-import me.grishka.appkit.fragments.OnBackPressedListener;
 import me.grishka.appkit.imageloader.ViewImageLoader;
 import me.grishka.appkit.imageloader.requests.UrlImageLoaderRequest;
 import me.grishka.appkit.utils.CubicBezierInterpolator;
 import me.grishka.appkit.utils.V;
 
-public class ComposeFragment extends MastodonToolbarFragment implements OnBackPressedListener, ComposeEditText.SelectionListener, HasAccountID, CustomTransitionsFragment {
+public class ComposeFragment extends MastodonToolbarFragment implements ComposeEditText.SelectionListener, HasAccountID, CustomTransitionsFragment {
+	private final Runnable backCallback=this::onBackPressed;
+	private boolean backCallbackRegistered;
+	private final Runnable autocompleteSyncRunnable=this::syncAutocompleteForCurrentSelection;
 
 	private static final int MEDIA_RESULT=717;
 	public static final int IMAGE_DESCRIPTION_RESULT=363;
@@ -198,6 +200,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 	private Status replyTo;
 	private Status quote;
 	private String initialText;
+	private String initialSpoiler="";
 	private String uuid;
 	private EditText spoilerEdit;
 	private View spoilerWrap;
@@ -292,6 +295,8 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 	@Override
 	public void onDestroy(){
 		super.onDestroy();
+		removeBackCallback(backCallback);
+		backCallbackRegistered=false;
 		E.unregister(this);
 		mediaViewController.cancelAllUploads();
 	}
@@ -304,6 +309,14 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 
 		overLimitBG=new BackgroundColorSpan(UiUtils.getThemeColor(activity, R.attr.colorM3ErrorContainer));
 		overLimitFG=new ForegroundColorSpan(UiUtils.getThemeColor(activity, R.attr.colorM3Error));
+	}
+
+	@Override
+	public void onDestroyView(){
+		if(mainEditText!=null)
+			mainEditText.removeCallbacks(autocompleteSyncRunnable);
+		currentAutocompleteSpan=null;
+		super.onDestroyView();
 	}
 
 	@Override
@@ -443,6 +456,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 			public void onIconChanged(int icon){
 				emojiBtn.setSelected(icon!=PopupKeyboard.ICON_HIDDEN);
 				updateNavigationBarColor(icon!=PopupKeyboard.ICON_HIDDEN);
+				updateBackCallback();
 				if(autocompleteViewController.getMode()==ComposeAutocompleteViewController.Mode.EMOJIS){
 					contentView.layout(contentView.getLeft(), contentView.getTop(), contentView.getRight(), contentView.getBottom());
 					if(icon==PopupKeyboard.ICON_HIDDEN)
@@ -471,7 +485,9 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 		}else if(editingStatus!=null && editingStatus.hasSpoiler()){
 			hasSpoiler=true;
 			spoilerWrap.setVisibility(View.VISIBLE);
-			spoilerEdit.setText(getArguments().getString("sourceSpoiler", editingStatus.spoilerText));
+			initialSpoiler=getArguments().getString("sourceSpoiler", editingStatus.spoilerText);
+			if(initialSpoiler==null) initialSpoiler="";
+			spoilerEdit.setText(initialSpoiler);
 			spoilerBtn.setSelected(true);
 		}
 
@@ -541,8 +557,9 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 				Nav.goForResult(getActivity(), AccountSearchFragment.class, args, AUTOCOMPLETE_ACCOUNT_RESULT, ComposeFragment.this);
 			}
 		});
+		currentAutocompleteSpan=null;
 		View autocompleteView=autocompleteViewController.getView();
-		autocompleteView.setVisibility(View.INVISIBLE);
+		autocompleteView.setVisibility(View.GONE);
 		bottomBar.addView(autocompleteView, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, V.dp(56)));
 		autocompleteDivider=view.findViewById(R.id.bottom_bar_autocomplete_divider);
 
@@ -599,6 +616,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 		sendProgress.setVisibility(View.GONE);
 
 		mainEditText.setSelectionListener(this);
+		mainEditText.setOnClickListener(v->syncAutocompleteForCurrentSelection());
 		mainEditText.addTextChangedListener(new TextWatcher(){
 			private int lastChangeStart, lastChangeCount;
 
@@ -609,8 +627,6 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 
 			@Override
 			public void onTextChanged(CharSequence s, int start, int before, int count){
-				if(s.length()==0)
-					return;
 				lastChangeStart=start;
 				lastChangeCount=count;
 			}
@@ -618,57 +634,29 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 			@Override
 			public void afterTextChanged(Editable s){
 				if(s.length()==0){
+					finishAutocomplete();
 					updateCharCounter();
 					return;
 				}
-				int start=lastChangeStart;
-				int count=lastChangeCount;
-
-				int realStart=start;
-				start=Math.max(0, start-1);
-				CharSequence changedText=s.subSequence(start, realStart+count);
-				String raw=changedText.toString();
-				Editable editable=(Editable) s;
-
-				if(raw.contains("@") || raw.contains("#") || raw.contains(":")){
-					Matcher matcher=AUTO_COMPLETE_PATTERN.matcher(changedText);
-					while(matcher.find()){
-						if(editable.getSpans(start+matcher.start(), start+matcher.end(), ComposeAutocompleteSpan.class).length>0)
-							continue;
-						ComposeAutocompleteSpan span;
-						if(TextUtils.isEmpty(matcher.group(4))){
-							span=new ComposeHashtagOrMentionSpan();
-						}else{
-							span=new ComposeAutocompleteSpan();
-						}
-						editable.setSpan(span, start+matcher.start(), start+matcher.end(), Spanned.SPAN_EXCLUSIVE_INCLUSIVE);
-					}
+				int realStart=Math.max(0, Math.min(lastChangeStart, s.length()));
+				int realEnd=Math.max(realStart, Math.min(realStart+Math.max(0, lastChangeCount), s.length()));
+				int selStart=mainEditText.getSelectionStart();
+				int selEnd=mainEditText.getSelectionEnd();
+				int rangeStart=realStart;
+				int rangeEnd=realEnd;
+				if(selStart>=0 && selEnd>=0){
+					rangeStart=Math.min(rangeStart, Math.min(selStart, selEnd));
+					rangeEnd=Math.max(rangeEnd, Math.max(selStart, selEnd));
 				}
 
-				ComposeAutocompleteSpan[] spans=editable.getSpans(realStart, realStart+count, ComposeAutocompleteSpan.class);
-				for(ComposeAutocompleteSpan span:spans){
-					int spanStart=editable.getSpanStart(span);
-					int spanEnd=editable.getSpanEnd(span);
-					if(spanStart==spanEnd){
-						editable.removeSpan(span);
-						continue;
-					}
-					char firstChar=editable.charAt(spanStart);
-					String spanText=s.subSequence(spanStart, spanEnd).toString();
-					if(firstChar=='@' || firstChar=='#' || firstChar==':'){
-						Matcher matcher=AUTO_COMPLETE_PATTERN.matcher(spanText);
-						char prevChar=spanStart>0 ? editable.charAt(spanStart-1) : ' ';
-						if(!matcher.find() || !Character.isWhitespace(prevChar)){
-							editable.removeSpan(span);
-						}else if(matcher.end()+spanStart<spanEnd){
-							editable.setSpan(span, spanStart, spanStart+matcher.end(), Spanned.SPAN_EXCLUSIVE_INCLUSIVE);
-						}
-					}else{
-						editable.removeSpan(span);
-					}
-				}
+				updateAutocompleteSpansInRange(s, rangeStart, rangeEnd);
 
 				updateCharCounter();
+				if(!ignoreSelectionChanges){
+					syncAutocompleteForCurrentSelection();
+					mainEditText.removeCallbacks(autocompleteSyncRunnable);
+					mainEditText.post(autocompleteSyncRunnable);
+				}
 			}
 		});
 		spoilerEdit.addTextChangedListener(new SimpleTextWatcher(e->updateCharCounter()));
@@ -810,7 +798,8 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 					String prefix = (GlobalUserPreferences.prefixReplies == ALWAYS
 							|| (GlobalUserPreferences.prefixReplies == TO_OTHERS && !ownID.equals(status.account.id)))
 							&& !status.spoilerText.startsWith("re: ") ? "re: " : "";
-					spoilerEdit.setText(prefix + status.spoilerText);
+					initialSpoiler=prefix + status.spoilerText;
+					spoilerEdit.setText(initialSpoiler);
 					spoilerBtn.setSelected(true);
 				}
 				if (status.language != null && !status.language.isEmpty()) setPostLanguage(status.language);
@@ -821,10 +810,14 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 		if(savedInstanceState==null){
 			if(editingStatus!=null){
 				initialText=getArguments().getString("sourceText", "");
-				mainEditText.setText(initialText);
 				ignoreSelectionChanges=true;
+				mainEditText.setText(initialText);
 				mainEditText.setSelection(mainEditText.length());
 				ignoreSelectionChanges=false;
+				if(scheduledStatus!=null){
+					mainEditText.removeCallbacks(autocompleteSyncRunnable);
+					mainEditText.post(autocompleteSyncRunnable);
+				}
 				setPostLanguage(editingStatus.language);
 				mediaViewController.onViewCreated(savedInstanceState);;
 			}else{
@@ -865,9 +858,12 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 		super.onViewStateRestored(savedInstanceState);
 		if(savedInstanceState!=null && savedInstanceState.containsKey("autocompleteStart")){
 			int start=savedInstanceState.getInt("autocompleteStart"), end=savedInstanceState.getInt("autocompleteEnd");
-			currentAutocompleteSpan=new ComposeAutocompleteSpan();
-			mainEditText.getText().setSpan(currentAutocompleteSpan, start, end, Editable.SPAN_EXCLUSIVE_INCLUSIVE);
-			startAutocomplete(currentAutocompleteSpan);
+			Editable e=mainEditText.getText();
+			if(start>=0 && end>start && end<=e.length()){
+				currentAutocompleteSpan=e.charAt(start)==':' ? new ComposeAutocompleteSpan() : new ComposeHashtagOrMentionSpan();
+				e.setSpan(currentAutocompleteSpan, start, end, Editable.SPAN_EXCLUSIVE_INCLUSIVE);
+				startAutocomplete(currentAutocompleteSpan);
+			}
 		}
 	}
 
@@ -1054,6 +1050,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 
 	public void updatePublishButtonState(){
 		uuid=null;
+		updateBackCallback();
 		if(GlobalUserPreferences.relocatePublishButton && publishButtonRelocated != null){
 			publishButtonRelocated.setEnabled(((!isInstancePixelfed() || replyTo != null) || !mediaViewController.isEmpty()) && (trimmedCharCount>0 || !mediaViewController.isEmpty()) && charCount<=charLimit && mediaViewController.getNonDoneAttachmentCount()==0 && (pollViewController.isEmpty() || pollViewController.getNonEmptyOptionsCount()>1));
 		}
@@ -1111,6 +1108,8 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 	private void createScheduledStatusFinish(ScheduledStatus result) {
 		wm.removeView(sendingOverlay);
 		sendingOverlay=null;
+		removeBackCallback(backCallback);
+		backCallbackRegistered=false;
 		Toast.makeText(getContext(), scheduledAt.isAfter(DRAFTS_AFTER_INSTANT) ?
 				R.string.sk_draft_saved : R.string.sk_post_scheduled, Toast.LENGTH_SHORT).show();
 		Nav.finish(ComposeFragment.this);
@@ -1172,6 +1171,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 		overlayParams.softInputMode=WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED;
 		overlayParams.token=mainEditText.getWindowToken();
 		wm.addView(sendingOverlay, overlayParams);
+		updateBackCallback();
 
 		(GlobalUserPreferences.relocatePublishButton ? publishButtonRelocated : publishButton).setEnabled(false);
 		V.setVisibilityAnimated(sendProgress, View.VISIBLE);
@@ -1248,6 +1248,8 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 				maybeDeleteScheduledPost(()->{
 					wm.removeView(sendingOverlay);
 					sendingOverlay=null;
+					removeBackCallback(backCallback);
+					backCallbackRegistered=false;
 					if(editingStatus==null || redraftStatus){
 						E.post(new StatusCreatedEvent(result, accountID));
 						if(replyTo!=null && !redraftStatus){
@@ -1326,6 +1328,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 	private void handlePublishError(ErrorResponse error){
 		wm.removeView(sendingOverlay);
 		sendingOverlay=null;
+		updateBackCallback();
 		V.setVisibilityAnimated(sendProgress, View.GONE);
 		(GlobalUserPreferences.relocatePublishButton ? publishButtonRelocated : publishButton).setEnabled(true);
 		if(error instanceof MastodonErrorResponse me){
@@ -1344,6 +1347,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 		result.preview=true;
 		wm.removeView(sendingOverlay);
 		sendingOverlay=null;
+		updateBackCallback();
 		(GlobalUserPreferences.relocatePublishButton ? publishButtonRelocated : publishButton).setEnabled(true);
 		V.setVisibilityAnimated(sendProgress, View.GONE);
 		InputMethodManager imm=getActivity().getSystemService(InputMethodManager.class);
@@ -1375,8 +1379,11 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 
 	private boolean hasDraft(){
 		if(getArguments().getBoolean("hasDraft", false)) return true;
+		String currentSpoiler=spoilerEdit!=null ? spoilerEdit.getText().toString() : "";
 		if(editingStatus!=null){
 			if(!mainEditText.getText().toString().equals(initialText))
+				return true;
+			if(!currentSpoiler.equals(initialSpoiler))
 				return true;
 			List<String> existingMediaIDs=editingStatus.mediaAttachments.stream().map(a->a.id).collect(Collectors.toList());
 			if(!existingMediaIDs.equals(mediaViewController.getAttachmentIDs()))
@@ -1387,22 +1394,63 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 			return pollViewController.isPollChanged();
 		}
 		boolean pollFieldsHaveContent=pollViewController.getNonEmptyOptionsCount()>0;
-		return (mainEditText.length()>0 && !mainEditText.getText().toString().equals(initialText)) || !mediaViewController.isEmpty() || pollFieldsHaveContent;
+		boolean hasUnsavedSpoiler=hasSpoiler && !currentSpoiler.isEmpty() && !currentSpoiler.equals(initialSpoiler);
+		return (mainEditText.length()>0 && !mainEditText.getText().toString().equals(initialText))
+				|| hasUnsavedSpoiler
+				|| !mediaViewController.isEmpty()
+				|| pollFieldsHaveContent;
+	}
+
+	private void updateBackCallback(){
+		updateBackCallback(false);
+	}
+
+	private void updateBackCallback(boolean forceRegister){
+		boolean shouldIntercept=isResumed() && !isHidden()
+				&& ((emojiKeyboard!=null && emojiKeyboard.isVisible())
+				|| sendingOverlay!=null
+				|| (mainEditText!=null && hasDraft()));
+		if(shouldIntercept){
+			if(forceRegister || !backCallbackRegistered){
+				addBackCallback(backCallback);
+				backCallbackRegistered=true;
+			}
+		}else if(backCallbackRegistered){
+			removeBackCallback(backCallback);
+			backCallbackRegistered=false;
+		}
 	}
 
 	@Override
-	public boolean onBackPressed(){
+	protected void onShown(){
+		super.onShown();
+		updateBackCallback(true);
+	}
+
+	@Override
+	protected void onHidden(){
+		super.onHidden();
+		if(backCallbackRegistered){
+			removeBackCallback(backCallback);
+			backCallbackRegistered=false;
+		}
+	}
+
+	private void onBackPressed(){
 		if(emojiKeyboard.isVisible()){
 			emojiKeyboard.hide();
-			return true;
+			updateBackCallback();
+			return;
 		}
 		if(hasDraft()){
 			confirmDiscardDraftAndFinish();
-			return true;
+			return;
 		}
 		if(sendingOverlay!=null)
-			return true;
-		return false;
+			return;
+		removeBackCallback(backCallback);
+		backCallbackRegistered=false;
+		Nav.finish(this);
 	}
 
 	@Override
@@ -1410,6 +1458,8 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 		if(hasDraft()){
 			confirmDiscardDraftAndFinish();
 		}else{
+			removeBackCallback(backCallback);
+			backCallbackRegistered=false;
 			super.onToolbarNavigationClick();
 		}
 	}
@@ -1420,6 +1470,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 			String attID=result.getString("attachment");
 			String text=result.getString("text");
 			mediaViewController.setAltTextByID(attID, text);
+			updateBackCallback();
 		}else if(reqCode==AUTOCOMPLETE_ACCOUNT_RESULT && success){
 			Account acc=Parcels.unwrap(result.getParcelable("selectedAccount"));
 			if(currentAutocompleteSpan==null)
@@ -1430,6 +1481,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 			e.removeSpan(currentAutocompleteSpan);
 			e.replace(start, end, '@'+acc.acct+' ');
 			finishAutocomplete();
+			updateBackCallback();
 		}
 	}
 
@@ -1439,7 +1491,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 				.setTitle(R.string.sk_unfinished_attachments)
 				.setMessage(R.string.sk_unfinished_attachments_message)
 				.setPositiveButton(R.string.ok, (d, w)->{})
-				.setNegativeButton(R.string.discard, (d, w)->Nav.finish(this))
+				.setNegativeButton(R.string.discard, (d, w)->{ removeBackCallback(backCallback); backCallbackRegistered=false; Nav.finish(this); })
 				.show();
 		else new M3AlertDialogBuilder(getActivity())
 				.setTitle(editingStatus!=null ? R.string.sk_confirm_save_changes : R.string.sk_confirm_save_draft)
@@ -1447,7 +1499,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 					updateScheduledAt(scheduledAt==null ? getDraftInstant() : scheduledAt);
 					publish();
 				})
-				.setNegativeButton(R.string.discard, (d, w)->Nav.finish(this))
+				.setNegativeButton(R.string.discard, (d, w)->{ removeBackCallback(backCallback); backCallbackRegistered=false; Nav.finish(this); })
 				.show();
 	}
 
@@ -1555,11 +1607,13 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 			sensitiveBtn.setVisibility(mediaViewController.getMediaAttachmentsCount() > 0 ? View.VISIBLE : View.GONE);
 		}
 		updateSensitive();
+		updateBackCallback();
 	}
 
 	private void toggleSensitive() {
 		sensitive=!sensitive;
 		sensitiveBtn.setSelected(sensitive);
+		updateBackCallback();
 	}
 
 	public void updateSensitive() {
@@ -1776,6 +1830,7 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 			case DIRECT -> R.string.visibility_private;
 			case LOCAL -> R.string.sk_local_only;
 		});
+		updateBackCallback();
 		Drawable icon=getResources().getDrawable(switch(statusVisibility){
 			case PUBLIC -> R.drawable.ic_fluent_planet_16_regular;
 			case UNLISTED -> R.drawable.ic_fluent_lock_open_16_regular;
@@ -1788,24 +1843,151 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 		visibilityBtn.setCompoundDrawablesRelative(icon, null, visibilityBtn.getCompoundDrawablesRelative()[2], null);
 	}
 
+	private static boolean isAutocompleteWhitespace(char c){
+		return Character.isWhitespace(c) || Character.isSpaceChar(c);
+	}
+
+	private void updateAutocompleteSpansInRange(Editable editable, int rangeStart, int rangeEnd){
+		if(editable==null || editable.length()==0)
+			return;
+		int scanStart=Math.max(0, Math.min(rangeStart, editable.length()));
+		while(scanStart>0 && !isAutocompleteWhitespace(editable.charAt(scanStart-1))){
+			scanStart--;
+		}
+		int scanEnd=Math.max(scanStart, Math.min(rangeEnd, editable.length()));
+		while(scanEnd<editable.length() && !isAutocompleteWhitespace(editable.charAt(scanEnd))){
+			scanEnd++;
+		}
+
+		CharSequence changedText=editable.subSequence(scanStart, scanEnd);
+		String raw=changedText.toString();
+
+		if(raw.contains("@") || raw.contains("#") || raw.contains(":")){
+			Matcher matcher=AUTO_COMPLETE_PATTERN.matcher(changedText);
+			while(matcher.find()){
+				int matchStart=scanStart+matcher.start();
+				int matchEnd=scanStart+matcher.end();
+				char prevChar=matchStart>0 ? editable.charAt(matchStart-1) : ' ';
+				if(!isAutocompleteWhitespace(prevChar))
+					continue;
+				boolean isEmoji=!TextUtils.isEmpty(matcher.group(4));
+				ComposeAutocompleteSpan[] existing=editable.getSpans(matchStart, matchEnd, ComposeAutocompleteSpan.class);
+				ComposeAutocompleteSpan reusable=null;
+				for(ComposeAutocompleteSpan sSpan:existing){
+					boolean sIsEmoji=!(sSpan instanceof ComposeHashtagOrMentionSpan);
+					if(reusable==null && sIsEmoji==isEmoji){
+						reusable=sSpan;
+					}else{
+						editable.removeSpan(sSpan);
+					}
+				}
+				if(reusable!=null){
+					if(editable.getSpanStart(reusable)!=matchStart || editable.getSpanEnd(reusable)!=matchEnd){
+						editable.setSpan(reusable, matchStart, matchEnd, Spanned.SPAN_EXCLUSIVE_INCLUSIVE);
+					}
+				}else{
+					ComposeAutocompleteSpan span=isEmoji ? new ComposeAutocompleteSpan() : new ComposeHashtagOrMentionSpan();
+					editable.setSpan(span, matchStart, matchEnd, Spanned.SPAN_EXCLUSIVE_INCLUSIVE);
+				}
+			}
+		}
+
+		ComposeAutocompleteSpan[] spans=editable.getSpans(scanStart, scanEnd, ComposeAutocompleteSpan.class);
+		for(ComposeAutocompleteSpan span:spans){
+			int spanStart=editable.getSpanStart(span);
+			int spanEnd=editable.getSpanEnd(span);
+			if(spanStart<0 || spanEnd<=spanStart){
+				editable.removeSpan(span);
+				continue;
+			}
+			char firstChar=editable.charAt(spanStart);
+			String spanText=editable.subSequence(spanStart, spanEnd).toString();
+			if(firstChar=='@' || firstChar=='#' || firstChar==':'){
+				Matcher matcher=AUTO_COMPLETE_PATTERN.matcher(spanText);
+				char prevChar=spanStart>0 ? editable.charAt(spanStart-1) : ' ';
+				if(!matcher.find() || matcher.start()!=0 || !isAutocompleteWhitespace(prevChar)){
+					editable.removeSpan(span);
+				}else if(matcher.end()+spanStart<spanEnd){
+					editable.setSpan(span, spanStart, spanStart+matcher.end(), Spanned.SPAN_EXCLUSIVE_INCLUSIVE);
+				}
+			}else{
+				editable.removeSpan(span);
+			}
+		}
+	}
+
+	private void syncAutocompleteForCurrentSelection(){
+		if(mainEditText==null || ignoreSelectionChanges || getActivity()==null)
+			return;
+		int selStart=mainEditText.getSelectionStart();
+		int selEnd=mainEditText.getSelectionEnd();
+		if(selStart>=0 && selEnd>=0){
+			onSelectionChanged(selStart, selEnd);
+		}
+	}
+
+	private ComposeAutocompleteSpan findExistingSpanAtCursor(Editable e, int start, int end){
+		int queryStart=Math.max(0, start-1);
+		int queryEnd=Math.min(e.length(), end+1);
+		ComposeAutocompleteSpan[] spans=e.getSpans(queryStart, queryEnd, ComposeAutocompleteSpan.class);
+		ComposeAutocompleteSpan best=null;
+		for(ComposeAutocompleteSpan span:spans){
+			int spanStart=e.getSpanStart(span);
+			int spanEnd=e.getSpanEnd(span);
+			if(spanStart<0 || spanEnd<=spanStart)
+				continue;
+			if(start>spanStart && end<=spanEnd){
+				if(end==spanEnd)
+					return span;
+				if(best==null)
+					best=span;
+			}
+		}
+		return best;
+	}
+
+	private ComposeAutocompleteSpan findActiveAutocompleteSpan(Editable e, int start, int end){
+		if(e==null || start<0 || end<0 || start!=end || e.length()==0)
+			return null;
+		ComposeAutocompleteSpan span=findExistingSpanAtCursor(e, start, end);
+		if(span!=null)
+			return span;
+		int tokenStart=start;
+		while(tokenStart>0 && !isAutocompleteWhitespace(e.charAt(tokenStart-1))){
+			tokenStart--;
+		}
+		int tokenEnd=end;
+		while(tokenEnd<e.length() && !isAutocompleteWhitespace(e.charAt(tokenEnd))){
+			tokenEnd++;
+		}
+		if(tokenEnd>tokenStart){
+			char firstChar=e.charAt(tokenStart);
+			if(firstChar=='@' || firstChar=='#' || firstChar==':'){
+				updateAutocompleteSpansInRange(e, tokenStart, tokenEnd);
+				return findExistingSpanAtCursor(e, start, end);
+			}
+		}
+		return null;
+	}
+
 	@Override
 	public void onSelectionChanged(int start, int end){
-		if(ignoreSelectionChanges)
+		if(ignoreSelectionChanges || mainEditText==null)
 			return;
-		if(start==end && mainEditText.length()>0){
-			ComposeAutocompleteSpan[] spans=mainEditText.getText().getSpans(start, end, ComposeAutocompleteSpan.class);
-			if(spans.length>0){
-				assert spans.length==1;
-				ComposeAutocompleteSpan span=spans[0];
-				if(currentAutocompleteSpan==null && end==mainEditText.getText().getSpanEnd(span)){
-					startAutocomplete(span);
-				}else if(currentAutocompleteSpan!=null){
-					Editable e=mainEditText.getText();
-					String spanText=e.toString().substring(e.getSpanStart(span), e.getSpanEnd(span));
-					autocompleteViewController.setText(spanText);
+		Editable e=mainEditText.getText();
+		ComposeAutocompleteSpan span=findActiveAutocompleteSpan(e, start, end);
+		if(span!=null){
+			int spanStart=e.getSpanStart(span);
+			int spanEnd=e.getSpanEnd(span);
+			if(currentAutocompleteSpan==null){
+				startAutocomplete(span);
+			}else{
+				currentAutocompleteSpan=span;
+				String spanText=e.toString().substring(spanStart, spanEnd);
+				autocompleteViewController.setText(spanText);
+				if(!(autocompleteViewController.getMode()==ComposeAutocompleteViewController.Mode.EMOJIS && emojiKeyboard.isVisible())){
+					showAutocomplete();
 				}
-			}else if(currentAutocompleteSpan!=null){
-				finishAutocomplete();
 			}
 		}else if(currentAutocompleteSpan!=null){
 			finishAutocomplete();
@@ -1838,11 +2020,17 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 	}
 
 	private void startAutocomplete(ComposeAutocompleteSpan span){
-		currentAutocompleteSpan=span;
 		Editable e=mainEditText.getText();
-		String spanText=e.toString().substring(e.getSpanStart(span), e.getSpanEnd(span));
+		int spanStart=e.getSpanStart(span);
+		int spanEnd=e.getSpanEnd(span);
+		if(spanStart<0 || spanEnd<=spanStart)
+			return;
+		currentAutocompleteSpan=span;
+		String spanText=e.toString().substring(spanStart, spanEnd);
 		autocompleteViewController.setText(spanText);
-		showAutocomplete();
+		if(!(autocompleteViewController.getMode()==ComposeAutocompleteViewController.Mode.EMOJIS && emojiKeyboard.isVisible())){
+			showAutocomplete();
+		}
 	}
 
 	private void finishAutocomplete(){
@@ -1854,22 +2042,31 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 	}
 
 	private void showAutocomplete(){
-		UiUtils.beginLayoutTransition(bottomBar);
-		UiUtils.beginLayoutTransition(scheduleDraftView);
 		View autocompleteView=autocompleteViewController.getView();
-		bottomBar.getLayoutParams().height=ViewGroup.LayoutParams.WRAP_CONTENT;
-		bottomBar.requestLayout();
+		if(autocompleteView.getVisibility()==View.VISIBLE && autocompleteDivider.getVisibility()==View.VISIBLE){
+			if(autocompleteView.getAlpha()<1f){
+				autocompleteView.animate().cancel();
+				autocompleteView.setAlpha(1f);
+			}
+			return;
+		}
+		autocompleteView.animate().cancel();
 		autocompleteView.setVisibility(View.VISIBLE);
 		autocompleteDivider.setVisibility(View.VISIBLE);
+		autocompleteView.setAlpha(0f);
+		autocompleteView.animate().alpha(1f).setDuration(120).start();
+		bottomBar.requestLayout();
 	}
 
 	private void hideAutocomplete(){
-		UiUtils.beginLayoutTransition(bottomBar);
-		UiUtils.beginLayoutTransition(scheduleDraftView);
-		bottomBar.getLayoutParams().height=V.dp(56);
+		View autocompleteView=autocompleteViewController.getView();
+		if(autocompleteView.getVisibility()==View.GONE && autocompleteDivider.getVisibility()==View.GONE)
+			return;
+		autocompleteView.animate().cancel();
+		autocompleteView.setAlpha(1f);
+		autocompleteView.setVisibility(View.GONE);
+		autocompleteDivider.setVisibility(View.GONE);
 		bottomBar.requestLayout();
-		autocompleteViewController.getView().setVisibility(View.INVISIBLE);
-		autocompleteDivider.setVisibility(View.INVISIBLE);
 	}
 
 	private void onAutocompleteOptionSelected(String text){

@@ -38,10 +38,10 @@ import java.util.Optional;
 import me.grishka.appkit.Nav;
 import me.grishka.appkit.fragments.AppKitFragment;
 import me.grishka.appkit.fragments.BaseRecyclerFragment;
-import me.grishka.appkit.fragments.OnBackPressedListener;
 import me.grishka.appkit.utils.V;
 
-public class DiscoverFragment extends AppKitFragment implements ScrollableToTop, OnBackPressedListener, IsOnTop, ProvidesAssistContent{
+public class DiscoverFragment extends AppKitFragment implements ScrollableToTop, IsOnTop, ProvidesAssistContent{
+	private final Runnable backCallback=this::exitSearch;
 	private static final int QUERY_RESULT=937;
 
 	private TabLayout tabLayout;
@@ -246,6 +246,7 @@ public class DiscoverFragment extends AppKitFragment implements ScrollableToTop,
 	private void enterSearch(){
 		if(!searchActive){
 			searchActive=true;
+			updateBackCallback();
 			pager.setVisibility(View.GONE);
 			tabLayout.setVisibility(View.GONE);
 			searchView.setVisibility(View.VISIBLE);
@@ -260,6 +261,7 @@ public class DiscoverFragment extends AppKitFragment implements ScrollableToTop,
 		if(!searchActive)
 			return;
 		searchActive=false;
+		updateBackCallback();
 		searchText.setText(R.string.sk_search_fediverse);
 		searchBack.setImageResource(R.drawable.ic_fluent_search_24_regular);
 		searchBack.setEnabled(false);
@@ -284,13 +286,29 @@ public class DiscoverFragment extends AppKitFragment implements ScrollableToTop,
 		};
 	}
 
+	private void updateBackCallback(){
+		if(searchActive && isResumed() && !isHidden())
+			addBackCallback(backCallback);
+		else
+			removeBackCallback(backCallback);
+	}
+
 	@Override
-	public boolean onBackPressed(){
-		if(searchActive){
-			exitSearch();
-			return true;
-		}
-		return false;
+	protected void onShown(){
+		super.onShown();
+		updateBackCallback();
+	}
+
+	@Override
+	protected void onHidden(){
+		super.onHidden();
+		removeBackCallback(backCallback);
+	}
+
+	@Override
+	public void onDestroy(){
+		super.onDestroy();
+		removeBackCallback(backCallback);
 	}
 
 	@Override

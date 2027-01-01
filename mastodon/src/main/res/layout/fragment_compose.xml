@@ -442,7 +442,7 @@
 	<LinearLayout
 		android:id="@+id/bottom_bar"
 		android:layout_width="match_parent"
-		android:layout_height="56dp"
+		android:layout_height="wrap_content"
 		android:elevation="3dp"
 		android:outlineProvider="bounds"
 		android:gravity="bottom"
@@ -453,7 +453,7 @@
 			android:layout_width="match_parent"
 			android:layout_height="1dp"
 			android:layout_marginBottom="4dp"
-			android:visibility="invisible"
+			android:visibility="gone"
 			android:background="?colorM3Outline"/>
 
 		<LinearLayout

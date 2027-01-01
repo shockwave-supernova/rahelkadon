@@ -11,9 +11,7 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.stream.Collectors;
 
-import me.grishka.appkit.fragments.OnBackPressedListener;
-
-public class FilterContextFragment extends BaseSettingsFragment<FilterContext> implements OnBackPressedListener{
+public class FilterContextFragment extends BaseSettingsFragment<FilterContext>{
 	private EnumSet<FilterContext> context;
 
 	@Override
@@ -22,7 +20,10 @@ public class FilterContextFragment extends BaseSettingsFragment<FilterContext> i
 		setTitle(R.string.settings_filter_context);
 		context=(EnumSet<FilterContext>) getArguments().getSerializable("context");
 		onDataLoaded(Arrays.stream(FilterContext.values()).map(c->{
-			CheckableListItem<FilterContext> item=new CheckableListItem<>(c.getDisplayNameRes(), 0, CheckableListItem.Style.CHECKBOX, context.contains(c), this::toggleCheckableItem);
+			CheckableListItem<FilterContext> item=new CheckableListItem<>(c.getDisplayNameRes(), 0, CheckableListItem.Style.CHECKBOX, context.contains(c), i->{
+				toggleCheckableItem(i);
+				deliverResult();
+			});
 			item.parentObject=c;
 			item.isEnabled=true;
 			return item;
@@ -32,8 +33,7 @@ public class FilterContextFragment extends BaseSettingsFragment<FilterContext> i
 	@Override
 	protected void doLoadData(int offset, int count){}
 
-	@Override
-	public boolean onBackPressed(){
+	private void deliverResult(){
 		context=EnumSet.noneOf(FilterContext.class);
 		for(ListItem<FilterContext> item:data){
 			if(((CheckableListItem<FilterContext>) item).checked)
@@ -42,6 +42,11 @@ public class FilterContextFragment extends BaseSettingsFragment<FilterContext> i
 		Bundle args=new Bundle();
 		args.putSerializable("context", context);
 		setResult(true, args);
-		return false;
+	}
+
+	@Override
+	public void onDestroy(){
+		deliverResult();
+		super.onDestroy();
 	}
 }

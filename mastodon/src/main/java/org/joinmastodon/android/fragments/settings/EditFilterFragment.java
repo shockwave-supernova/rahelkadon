@@ -45,11 +45,12 @@ import androidx.recyclerview.widget.RecyclerView;
 import me.grishka.appkit.Nav;
 import me.grishka.appkit.api.Callback;
 import me.grishka.appkit.api.ErrorResponse;
-import me.grishka.appkit.fragments.OnBackPressedListener;
 import me.grishka.appkit.utils.MergeRecyclerAdapter;
 import me.grishka.appkit.utils.SingleViewRecyclerAdapter;
 
-public class EditFilterFragment extends BaseSettingsFragment<Void> implements OnBackPressedListener{
+public class EditFilterFragment extends BaseSettingsFragment<Void>{
+	private final Runnable backCallback=this::onBackPressed;
+	private boolean backCallbackRegistered;
 	private static final int WORDS_RESULT=370;
 	private static final int CONTEXT_RESULT=651;
 
@@ -78,7 +79,10 @@ public class EditFilterFragment extends BaseSettingsFragment<Void> implements On
 				durationItem=new ListItem<>(R.string.settings_filter_duration, 0, this::onDurationClick),
 				wordsItem=new ListItem<>(R.string.settings_filter_muted_words, 0, this::onWordsClick),
 				contextItem=new ListItem<>(R.string.settings_filter_context, 0, this::onContextClick),
-				cwItem=new CheckableListItem<>(R.string.settings_filter_show_cw, R.string.settings_filter_show_cw_explanation, CheckableListItem.Style.SWITCH, filter==null || filter.filterAction!=FilterAction.HIDE, this::toggleCheckableItem)
+				cwItem=new CheckableListItem<>(R.string.settings_filter_show_cw, R.string.settings_filter_show_cw_explanation, CheckableListItem.Style.SWITCH, filter==null || filter.filterAction!=FilterAction.HIDE, item->{
+					toggleCheckableItem(item);
+					updateBackCallback();
+				})
 		));
 
 		if(filter!=null){
@@ -108,6 +112,7 @@ public class EditFilterFragment extends BaseSettingsFragment<Void> implements On
 		titleEditLayout.updateHint();
 		if(filter!=null)
 			titleEdit.setText(filter.title);
+		titleEdit.addTextChangedListener(new org.joinmastodon.android.ui.utils.SimpleTextWatcher(e->updateBackCallback()));
 
 		MergeRecyclerAdapter adapter=new MergeRecyclerAdapter();
 		adapter.addAdapter(new SingleViewRecyclerAdapter(titleEditLayout));
@@ -164,6 +169,7 @@ public class EditFilterFragment extends BaseSettingsFragment<Void> implements On
 						endsAt=newEnd[0];
 						updateDurationItem();
 						dirty=true;
+						updateBackCallback();
 					}
 				})
 				.setNegativeButton(R.string.cancel, null)
@@ -269,6 +275,8 @@ public class EditFilterFragment extends BaseSettingsFragment<Void> implements On
 		req.setCallback(new Callback<>(){
 					@Override
 					public void onSuccess(Filter result){
+						removeBackCallback(backCallback);
+						backCallbackRegistered=false;
 						E.post(new SettingsFilterCreatedOrUpdatedEvent(accountID, result));
 						Nav.finish(EditFilterFragment.this);
 					}
@@ -287,6 +295,8 @@ public class EditFilterFragment extends BaseSettingsFragment<Void> implements On
 				.setCallback(new Callback<>(){
 					@Override
 					public void onSuccess(Void result){
+						removeBackCallback(backCallback);
+						backCallbackRegistered=false;
 						E.post(new SettingsFilterDeletedEvent(accountID, filter.id));
 						Nav.finish(EditFilterFragment.this);
 					}
@@ -309,6 +319,7 @@ public class EditFilterFragment extends BaseSettingsFragment<Void> implements On
 					this.context=context;
 					dirty=true;
 					updateContextItem();
+					updateBackCallback();
 				}
 			}else if(reqCode==WORDS_RESULT){
 				ArrayList<FilterKeyword> old=new ArrayList<>(keywords);
@@ -317,6 +328,7 @@ public class EditFilterFragment extends BaseSettingsFragment<Void> implements On
 				if(!old.equals(keywords)){
 					dirty=true;
 					updateWordsItem();
+					updateBackCallback();
 				}
 				deletedWordIDs.addAll(result.getStringArrayList("deleted"));
 			}
@@ -324,16 +336,63 @@ public class EditFilterFragment extends BaseSettingsFragment<Void> implements On
 	}
 
 	private boolean isDirty(){
-		return dirty || (filter!=null && !titleEdit.getText().toString().equals(filter.title)) || (filter!=null && (filter.filterAction!=FilterAction.HIDE)!=cwItem.checked);
+		return dirty
+				|| (filter==null && titleEdit!=null && titleEdit.length()>0)
+				|| (filter!=null && titleEdit!=null && !titleEdit.getText().toString().equals(filter.title))
+				|| (filter!=null && (filter.filterAction!=FilterAction.HIDE)!=cwItem.checked);
+	}
+
+	private void updateBackCallback(){
+		updateBackCallback(false);
+	}
+
+	private void updateBackCallback(boolean forceRegister){
+		boolean shouldIntercept=isResumed() && !isHidden() && isDirty();
+		if(shouldIntercept){
+			if(forceRegister || !backCallbackRegistered){
+				addBackCallback(backCallback);
+				backCallbackRegistered=true;
+			}
+		}else if(backCallbackRegistered){
+			removeBackCallback(backCallback);
+			backCallbackRegistered=false;
+		}
 	}
 
 	@Override
-	public boolean onBackPressed(){
-		if(isDirty()){
-			UiUtils.showConfirmationAlert(getActivity(), R.string.discard_changes, 0, R.string.discard, ()->Nav.finish(this));
-			return true;
+	protected void onShown(){
+		super.onShown();
+		updateBackCallback(true);
+	}
+
+	@Override
+	protected void onHidden(){
+		super.onHidden();
+		if(backCallbackRegistered){
+			removeBackCallback(backCallback);
+			backCallbackRegistered=false;
 		}
-		return false;
+	}
+
+	@Override
+	public void onDestroy(){
+		super.onDestroy();
+		removeBackCallback(backCallback);
+		backCallbackRegistered=false;
+	}
+
+	private void onBackPressed(){
+		if(isDirty()){
+			UiUtils.showConfirmationAlert(getActivity(), R.string.discard_changes, 0, R.string.discard, ()->{
+				removeBackCallback(backCallback);
+				backCallbackRegistered=false;
+				Nav.finish(this);
+			});
+		}else{
+			removeBackCallback(backCallback);
+			backCallbackRegistered=false;
+			Nav.finish(this);
+		}
 	}
 	@Override
 	public Uri getWebUri(Uri.Builder base) {

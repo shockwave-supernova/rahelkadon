@@ -119,11 +119,9 @@ import me.grishka.appkit.api.ErrorResponse;
 import me.grishka.appkit.api.SimpleCallback;
 import me.grishka.appkit.fragments.BaseRecyclerFragment;
 import me.grishka.appkit.fragments.LoaderFragment;
-import me.grishka.appkit.fragments.OnBackPressedListener;
 import me.grishka.appkit.imageloader.ImageLoaderRecyclerAdapter;
 import me.grishka.appkit.imageloader.ImageLoaderViewHolder;
 import me.grishka.appkit.imageloader.ListImageLoaderWrapper;
-import me.grishka.appkit.imageloader.RecyclerViewDelegate;
 import me.grishka.appkit.imageloader.ViewImageLoader;
 import me.grishka.appkit.imageloader.requests.ImageLoaderRequest;
 import me.grishka.appkit.imageloader.requests.UrlImageLoaderRequest;
@@ -133,7 +131,8 @@ import me.grishka.appkit.utils.V;
 import me.grishka.appkit.views.FragmentRootLinearLayout;
 import me.grishka.appkit.views.UsableRecyclerView;
 
-public class ProfileFragment extends LoaderFragment implements OnBackPressedListener, ScrollableToTop, HasFab, ProvidesAssistContent.ProvidesWebUri {
+public class ProfileFragment extends LoaderFragment implements ScrollableToTop, HasFab, ProvidesAssistContent.ProvidesWebUri {
+	private final Runnable backCallback=this::onEditModeBackPressed;
 	private static final int AVATAR_RESULT=722;
 	private static final int COVER_RESULT=343;
 
@@ -407,7 +406,7 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 		list.setItemAnimator(new BetterItemAnimator());
 		list.setDrawSelectorOnTop(true);
 		list.setLayoutManager(new LinearLayoutManager(getActivity()));
-		imgLoader=new ListImageLoaderWrapper(getActivity(), list, new RecyclerViewDelegate(list), null);
+		imgLoader=new ListImageLoaderWrapper(getActivity(), list, list, null);
 		list.setAdapter(adapter=new AboutAdapter());
 		list.setClipToPadding(false);
 
@@ -635,9 +634,22 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 
 	@Override
 	public void onHidden(){
+		removeBackCallback(backCallback);
 		if (relationship != null && !noteEdit.getText().toString().equals(relationship.note)){
 			savePrivateNote(noteEdit.getText().toString());
 		}
+	}
+
+	@Override
+	protected void onShown(){
+		super.onShown();
+		updateBackCallback();
+	}
+
+	@Override
+	public void onDestroy(){
+		super.onDestroy();
+		removeBackCallback(backCallback);
 	}
 
 	@Override
@@ -1177,6 +1189,7 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 		if(isInEditMode)
 			throw new IllegalStateException();
 		isInEditMode=true;
+		updateBackCallback();
 		adapter.notifyDataSetChanged();
 		dragHelper.attachToRecyclerView(list);
 		editDirty=false;
@@ -1226,6 +1239,7 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 		if(!isInEditMode)
 			throw new IllegalStateException();
 		isInEditMode=false;
+		updateBackCallback();
 
 		invalidateOptionsMenu();
 		actionButton.setText(R.string.edit_profile);
@@ -1298,14 +1312,20 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 		updateRelationship();
 	}
 
-	@Override
-	public boolean onBackPressed(){
-		if(noteEdit.hasFocus()) {
+	private void updateBackCallback(){
+		if(isInEditMode && isResumed() && !isHidden())
+			addBackCallback(backCallback);
+		else
+			removeBackCallback(backCallback);
+	}
+
+	private void onEditModeBackPressed(){
+		if(noteEdit!=null && noteEdit.hasFocus()){
 			savePrivateNote(noteEdit.getText().toString());
 		}
 		if(isInEditMode){
 			if(savingEdits)
-				return true;
+				return;
 			if(editDirty){
 				new M3AlertDialogBuilder(getActivity())
 						.setTitle(R.string.discard_changes)
@@ -1315,9 +1335,9 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 			}else{
 				exitEditMode();
 			}
-			return true;
+		}else{
+			removeBackCallback(backCallback);
 		}
-		return false;
 	}
 
 	private List<Attachment> createFakeAttachments(String url, Drawable drawable){

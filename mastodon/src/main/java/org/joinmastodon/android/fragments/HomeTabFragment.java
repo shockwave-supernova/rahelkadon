@@ -74,12 +74,12 @@ import me.grishka.appkit.Nav;
 import me.grishka.appkit.api.Callback;
 import me.grishka.appkit.api.ErrorResponse;
 import me.grishka.appkit.fragments.BaseRecyclerFragment;
-import me.grishka.appkit.fragments.OnBackPressedListener;
 import me.grishka.appkit.utils.CubicBezierInterpolator;
 import me.grishka.appkit.utils.V;
 import me.grishka.appkit.views.FragmentRootLinearLayout;
 
-public class HomeTabFragment extends MastodonToolbarFragment implements ScrollableToTop, OnBackPressedListener, HasFab, ProvidesAssistContent, HasElevationOnScrollListener {
+public class HomeTabFragment extends MastodonToolbarFragment implements ScrollableToTop, HasFab, ProvidesAssistContent, HasElevationOnScrollListener {
+	private final Runnable backCallback=()->navigateTo(0);
 	private static final int ANNOUNCEMENTS_RESULT = 654;
 
 	private String accountID;
@@ -215,6 +215,7 @@ public class HomeTabFragment extends MastodonToolbarFragment implements Scrollab
 					switcher.setAlpha(0.65f);
 				}
 				updateSwitcherIcon(position);
+				updateBackCallback();
 				if (!timelines[position].equals(TimelineDefinition.HOME_TIMELINE)) hideNewPostsButton();
 				if (fragments[position] instanceof BaseRecyclerFragment<?> page){
 					if(!page.loaded && !page.isDataLoading()) page.loadData();
@@ -641,18 +642,17 @@ public class HomeTabFragment extends MastodonToolbarFragment implements Scrollab
 		updateUpdateState(ev.state);
 	}
 
-	@Override
-	public boolean onBackPressed(){
-		if(pager.getCurrentItem() > 0){
-			navigateTo(0);
-			return true;
-		}
-		return false;
+	private void updateBackCallback(){
+		if(pager!=null && pager.getCurrentItem()>0 && isResumed() && !isHidden())
+			addBackCallback(backCallback);
+		else
+			removeBackCallback(backCallback);
 	}
 
 	@Override
 	public void onDestroyView(){
 		super.onDestroyView();
+		removeBackCallback(backCallback);
 		if (overflowPopup != null) {
 			overflowPopup.dismiss();
 			overflowPopup = null;
@@ -667,8 +667,15 @@ public class HomeTabFragment extends MastodonToolbarFragment implements Scrollab
 	}
 
 	@Override
+	protected void onHidden(){
+		super.onHidden();
+		removeBackCallback(backCallback);
+	}
+
+	@Override
 	protected void onShown() {
 		super.onShown();
+		updateBackCallback();
 		Object timelines = AccountSessionManager.get(accountID).getLocalPreferences().timelines;
 		if (timelines != null && timelinesList!= timelines) UiUtils.restartApp();
 	}
