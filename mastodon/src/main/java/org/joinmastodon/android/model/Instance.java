@@ -151,15 +151,17 @@ public class Instance extends BaseModel{
 	}
 
 	public boolean checkVersion(int major, int minor, int patch) {
+		if(version==null || version.isEmpty())
+			return false;
 		try{
-			String[] parts=version.split("-", 2);
-			String[] numbers=parts[0].split("\\.", 3);
+			String coreVersion=version.trim().split("[+\\-\\s]", 2)[0];
+			String[] numbers=coreVersion.split("\\.", 3);
 			if(numbers.length < 3)
 				throw new IllegalArgumentException("Invalid version format. Expected format: major.minor.micro");
 
-			int majorVersion=Integer.parseInt(numbers[0]);
-			int minorVersion=Integer.parseInt(numbers[1]);
-			int patchVersion=Integer.parseInt(numbers[2]);
+			int majorVersion=parseLeadingInt(numbers[0]);
+			int minorVersion=parseLeadingInt(numbers[1]);
+			int patchVersion=parseLeadingInt(numbers[2]);
 			return (majorVersion > major ||
 					(majorVersion == major && minorVersion > minor) ||
 					(majorVersion == major && minorVersion == minor &&
@@ -168,6 +170,16 @@ public class Instance extends BaseModel{
 			Log.w("Instance", "checkVersion: failed to parse " + version + ", " + e);
 			return false;
 		}
+	}
+
+	private static int parseLeadingInt(String part){
+		int end=0;
+		while(end<part.length() && Character.isDigit(part.charAt(end))){
+			end++;
+		}
+		if(end==0)
+			throw new NumberFormatException("For input string: \"" + part + "\"");
+		return Integer.parseInt(part.substring(0, end));
 	}
 
 	public enum Feature {

@@ -756,6 +756,8 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 	}
 
 	protected void toggleSpoiler(Status status, boolean isForQuote, String itemID){
+		if(getActivity()==null || isHidden())
+			return;
 		status.spoilerRevealed=!status.spoilerRevealed;
 		if (!status.spoilerRevealed && !AccountSessionManager.get(accountID).getLocalPreferences().revealCWs)
 			status.sensitiveRevealed = false;
@@ -798,6 +800,8 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 	}
 
 	public void onToggleExpanded(Status status, boolean isForQuote, String itemID) {
+		if(getActivity()==null || isHidden())
+			return;
 		status.textExpanded = !status.textExpanded;
 
 		if(!isForQuote)

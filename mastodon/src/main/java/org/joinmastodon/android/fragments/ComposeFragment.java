@@ -1385,8 +1385,11 @@ public class ComposeFragment extends MastodonToolbarFragment implements ComposeE
 				return true;
 			if(!currentSpoiler.equals(initialSpoiler))
 				return true;
+			if(mediaViewController.areAnyAttachmentsNotDone())
+				return true;
 			List<String> existingMediaIDs=editingStatus.mediaAttachments.stream().map(a->a.id).collect(Collectors.toList());
-			if(!existingMediaIDs.equals(mediaViewController.getAttachmentIDs()))
+			if(mediaViewController.getMediaAttachmentsCount()!=existingMediaIDs.size()
+					|| !existingMediaIDs.equals(mediaViewController.getAttachmentIDs()))
 				return true;
 			if(!statusVisibility.equals(editingStatus.visibility)) return true;
 			if(scheduledStatus != null && !scheduledStatus.scheduledAt.equals(scheduledAt)) return true;

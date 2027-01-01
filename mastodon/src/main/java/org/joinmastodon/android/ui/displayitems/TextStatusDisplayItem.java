@@ -115,8 +115,10 @@ public class TextStatusDisplayItem extends StatusDisplayItem{
 			}else{
 				text.setText(item.text);
 			}
-			text.setTextIsSelectable(false);
-			if(item.textSelectable && !item.isForQuote) itemView.post(() -> text.setTextIsSelectable(true));
+			boolean selectable=item.textSelectable && !item.isForQuote;
+			if(text.isTextSelectable()!=selectable){
+				text.setTextIsSelectable(selectable);
+			}
 			text.setInvalidateOnEveryFrame(false);
 			itemView.setClickable(false);
 			itemView.setPadding(itemView.getPaddingLeft(), item.reduceTopPadding ? V.dp(6) : V.dp(12), itemView.getPaddingRight(), itemView.getPaddingBottom());
@@ -136,23 +138,18 @@ public class TextStatusDisplayItem extends StatusDisplayItem{
 			boolean allowCollapseLongPost=GlobalUserPreferences.collapseLongPosts
 					&& !(item.parentFragment instanceof ThreadFragment);
 
-			if (!allowCollapseLongPost) {
-				textScrollView.setLayoutParams(wrapParams);
-				readMore.setVisibility(View.GONE);
-			}
-
-			int width = parent.getWidth() != 0 ? parent.getWidth()
-					: item.parentFragment.getView().getWidth() != 0
-					? item.parentFragment.getView().getWidth()
-					: item.parentFragment.getParentFragment() != null && item.parentFragment.getParentFragment().getView().getWidth() != 0
-					? item.parentFragment.getParentFragment().getView().getWidth()
-					: UiUtils.MAX_WIDTH;
-
-			text.measure(
-					View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-					View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-
 			if (allowCollapseLongPost && !item.status.textExpandable) {
+				int width = parent.getWidth() != 0 ? parent.getWidth()
+						: item.parentFragment.getView() != null && item.parentFragment.getView().getWidth() != 0
+						? item.parentFragment.getView().getWidth()
+						: item.parentFragment.getParentFragment() != null && item.parentFragment.getParentFragment().getView() != null && item.parentFragment.getParentFragment().getView().getWidth() != 0
+						? item.parentFragment.getParentFragment().getView().getWidth()
+						: UiUtils.MAX_WIDTH;
+
+				text.measure(
+						View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+						View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+
 				boolean tooBig = text.getMeasuredHeight() > textMaxHeight;
 				boolean expandable = tooBig && !item.status.hasSpoiler();
 				item.parentFragment.onEnableExpandable(Holder.this, expandable, item.isForQuote);
@@ -162,7 +159,9 @@ public class TextStatusDisplayItem extends StatusDisplayItem{
 			if(translationFooter!=null)
 				translationFooter.setPadding(0, V.dp(expandButtonShown ? 0 : 4), 0, 0);
 			readMore.setVisibility(expandButtonShown ? View.VISIBLE : View.GONE);
-			textScrollView.setLayoutParams(expandButtonShown ? collapseParams : wrapParams);
+			LinearLayout.LayoutParams targetScrollParams=expandButtonShown ? collapseParams : wrapParams;
+			if(textScrollView.getLayoutParams()!=targetScrollParams)
+				textScrollView.setLayoutParams(targetScrollParams);
 
 			ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) itemView.getLayoutParams();
 			params.setMargins(params.leftMargin, item.inset && item.status.hasSpoiler() ? V.dp(-16) : 0,
@@ -219,7 +218,8 @@ public class TextStatusDisplayItem extends StatusDisplayItem{
 				translationButton.setClickable(true);
 				translationButton.animate().alpha(1).setDuration(100).start();
 				translationInfo.setVisibility(View.GONE);
-				UiUtils.beginLayoutTransition((ViewGroup) translationButtonWrap);
+				if(updateText)
+					UiUtils.beginLayoutTransition((ViewGroup) translationButtonWrap);
 			}else{
 				translationFooter.setVisibility(View.VISIBLE);
 				if(item.status.translationState==Status.TranslationState.SHOWN){
@@ -231,8 +231,8 @@ public class TextStatusDisplayItem extends StatusDisplayItem{
 					translationButton.setVisibility(View.VISIBLE);
 					String displayLang=Locale.forLanguageTag(item.status.translation.detectedSourceLanguage).getDisplayLanguage();
 					translationInfo.setText(translationInfo.getContext().getString(R.string.post_translated, !displayLang.isBlank() ? displayLang : item.status.translation.detectedSourceLanguage, item.status.translation.provider));
-					UiUtils.beginLayoutTransition((ViewGroup) translationButtonWrap);
 					if(updateText){
+						UiUtils.beginLayoutTransition((ViewGroup) translationButtonWrap);
 						if(item.translatedText==null){
 							item.setTranslatedText(item.status.translation.content);
 						}
@@ -243,7 +243,8 @@ public class TextStatusDisplayItem extends StatusDisplayItem{
 					translationButton.setClickable(false);
 					translationButton.animate().alpha(UiUtils.ALPHA_PRESSED).setStartDelay(50).setDuration(300).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
 					translationInfo.setVisibility(View.INVISIBLE);
-					UiUtils.beginLayoutTransition((ViewGroup) translationButton.getParent());
+					if(updateText)
+						UiUtils.beginLayoutTransition((ViewGroup) translationButton.getParent());
 				}
 			}
 		}

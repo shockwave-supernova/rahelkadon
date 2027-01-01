@@ -539,7 +539,7 @@ public class ComposeMediaViewController{
 
 	public void setAltTextByID(String attID, String text){
 		for(DraftMediaAttachment att:attachments){
-			if(att.serverAttachment.id.equals(attID)){
+			if(att.serverAttachment!=null && att.serverAttachment.id.equals(attID)){
 				att.descriptionSaved=false;
 				att.description=text;
 				att.setDescriptionToTitle();
@@ -549,13 +549,17 @@ public class ComposeMediaViewController{
 	}
 
 	public List<String> getAttachmentIDs(){
-		return attachments.stream().map(a->a.serverAttachment.id).collect(Collectors.toList());
+		return attachments.stream()
+				.filter(a->a.serverAttachment!=null)
+				.map(a->a.serverAttachment.id)
+				.collect(Collectors.toList());
 	}
 
 	public List<CreateStatus.Request.MediaAttribute> getAttachmentAttributes(){
 		List<CreateStatus.Request.MediaAttribute> mediaAttributes = new ArrayList<>();
 		for (DraftMediaAttachment att:attachments){
-			 mediaAttributes.add(new CreateStatus.Request.MediaAttribute(att.serverAttachment.id, att.description, null));
+			if(att.serverAttachment!=null)
+				mediaAttributes.add(new CreateStatus.Request.MediaAttribute(att.serverAttachment.id, att.description, null));
 		}
 		return mediaAttributes;
 	}
@@ -579,7 +583,7 @@ public class ComposeMediaViewController{
 
 	public boolean areAllAttachmentsImages(){
 		for(DraftMediaAttachment att:attachments){
-			if((att.mimeType==null && att.serverAttachment.type==Attachment.Type.IMAGE) || (att.mimeType!=null && !att.mimeType.startsWith("image/")))
+			if((att.mimeType==null && att.serverAttachment!=null && att.serverAttachment.type==Attachment.Type.IMAGE) || (att.mimeType!=null && !att.mimeType.startsWith("image/")))
 				return false;
 		}
 		return true;
@@ -601,7 +605,7 @@ public class ComposeMediaViewController{
 	public void saveAltTextsBeforePublishing(Runnable onSuccess, Consumer<ErrorResponse> onError){
 		ArrayList<UpdateAttachment> updateAltTextRequests=new ArrayList<>();
 		for(DraftMediaAttachment att:attachments){
-			if(!att.descriptionSaved && (fragment.editingStatus==null || !fragment.editingStatus.mediaAttachments.contains(att.serverAttachment))){
+			if(att.serverAttachment!=null && !att.descriptionSaved && (fragment.editingStatus==null || !fragment.editingStatus.mediaAttachments.contains(att.serverAttachment))){
 				UpdateAttachment req=new UpdateAttachment(att.serverAttachment.id, att.description);
 				req.setCallback(new Callback<>(){
 							@Override
