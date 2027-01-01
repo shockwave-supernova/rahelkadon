@@ -1,12 +1,12 @@
 # ![Rahelkadon](mastodon/src/main/res/mipmap-xhdpi/ic_launcher_round.png) Rahelkadon
 
-An independent, privacy-focused Android client for Mastodon and the Fediverse, developed and maintained by **Rachel Levieva**.
+An independent, privacy-focused Android fork for Mastodon and the Fediverse, developed and maintained by **Rachel Levieva**.
 
 Repository: [https://github.com/shockwave-supernova/rahelkadon](https://github.com/shockwave-supernova/rahelkadon)
 
 ## Key Features
 
-- **Modern Mastodon 4.3 / 5.0+ Support**: Native Quote Posts, v2 server-side filters (including `blur`), updated notifications (`quote`, `quoted_update`, moderation alerts), and resilient API deserialization.
+- **Modern Mastodon 4.3 / 5.0+ & Glitch-soc Support**: Native Quote Posts, v2 server-side filters (including `blur`), updated notifications (`quote`, `quoted_update`, moderation alerts), resilient API deserialization, and safe parsing of non-standard version strings (e.g., `5.0.4+glitch`).
 - **UnifiedPush Ready**: Full UnifiedPush support with automatic VAPID key resolution (`/api/v2/instance` and legacy fallback), padding normalization, distributor/subscription status view, and one-tap push re-registration.
 - **Privacy First**:
   - Automatic URL tracking parameter stripping (`utm_*`, `fbclid`, `gclid`, `si`, `igsh`, `ref`, X/Twitter `s`/`t`, and more) when opening, copying, or sharing links.
@@ -16,11 +16,15 @@ Repository: [https://github.com/shockwave-supernova/rahelkadon](https://github.c
   - Copy clean post text (preserving line breaks) directly from the post menu.
   - Built-in post translation via instance API or a custom **LibreTranslate** server.
   - Optional toggles to hide link preview cards in timelines and hide trends in the search tab.
-- **Customizable Material You UI**: Light/dark/true-black themes, color palettes, multi-account support, drafts, scheduled posts, and flexible timelines.
+- **Modern Material You UI & Navigation**: Light/dark/true-black themes, color palettes, multi-account support, drafts, scheduled posts, flexible timelines, updated AppKit 1.5.3 foundation, and native Predictive Back gesture support.
+
+## Installation
+
+Download the latest signed APK from [GitHub Releases](https://github.com/shockwave-supernova/rahelkadon/releases) (also compatible with Obtainium).
 
 ## Building
 
-Requires JDK 17+ and Android SDK:
+Requires JDK 21+ and Android SDK:
 
 ```bash
 ./gradlew assembleDebug
