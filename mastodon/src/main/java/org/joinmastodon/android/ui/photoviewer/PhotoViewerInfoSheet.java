@@ -47,8 +47,7 @@ public class PhotoViewerInfoSheet extends BottomSheet{
 		dimAmount=0;
 		View content=context.getSystemService(LayoutInflater.class).inflate(R.layout.sheet_photo_viewer_info, null);
 		setContentView(content);
-		setNavigationBarBackground(new ColorDrawable(UiUtils.alphaBlendColors(UiUtils.getThemeColor(context, R.attr.colorM3Surface),
-				UiUtils.getThemeColor(context, R.attr.colorM3Primary), 0.05f)), !UiUtils.isDarkTheme());
+		setNavigationBarBackground(new ColorDrawable(UiUtils.getBottomSheetNavBarColor(context)), !UiUtils.isDarkTheme());
 
 		buttonsContainer=findViewById(R.id.buttons_container);
 		altText=findViewById(R.id.alt_text);

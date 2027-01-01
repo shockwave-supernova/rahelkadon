@@ -36,8 +36,7 @@ public class DecentralizationExplainerSheet extends BottomSheet{
 		super(context);
 		View content=context.getSystemService(LayoutInflater.class).inflate(R.layout.sheet_decentralization_info, null);
 		setContentView(content);
-		setNavigationBarBackground(new ColorDrawable(UiUtils.alphaBlendColors(UiUtils.getThemeColor(context, R.attr.colorM3Surface),
-				UiUtils.getThemeColor(context, R.attr.colorM3Primary), 0.05f)), !UiUtils.isDarkTheme());
+		setNavigationBarBackground(new ColorDrawable(UiUtils.getBottomSheetNavBarColor(context)), !UiUtils.isDarkTheme());
 
 		TextView handleTitle=findViewById(R.id.handle_title);
 		RippleAnimationTextView handle=findViewById(R.id.handle);

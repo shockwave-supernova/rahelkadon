@@ -185,7 +185,7 @@ public class SearchQueryFragment extends MastodonRecyclerFragment<SearchResultVi
 
 		super.onViewCreated(view, savedInstanceState);
 
-		int color=UiUtils.alphaBlendThemeColors(getActivity(), R.attr.colorM3Surface, R.attr.colorM3Primary, 0.11f);
+		int color=UiUtils.getElevatedSurfaceColor(getActivity(), 0.11f);
 		view.setBackgroundColor(color);
 		setStatusBarColor(color);
 		setNavigationBarColor(color);

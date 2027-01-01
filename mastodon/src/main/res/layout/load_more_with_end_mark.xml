@@ -24,7 +24,7 @@
 			android:layout_weight="1"
 			android:layout_gravity="center_vertical"
 			android:textSize="14dip"
-			android:textColor="#71757A"
+			android:textColor="?colorM3OnSurfaceVariant"
 			android:text="Some error text"
 			android:singleLine="true"/>
 

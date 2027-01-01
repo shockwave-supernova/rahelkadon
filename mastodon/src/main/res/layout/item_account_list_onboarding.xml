@@ -42,7 +42,7 @@
 		android:ellipsize="end"
 		android:gravity="center_vertical|start"
 		android:textAppearance="@style/m3_body_medium"
-		android:textColor="?colorM3Secondary"
+		android:textColor="?colorM3OnSurfaceVariant"
 		android:textAlignment="viewStart"
 		tools:text="\@user@server"/>
 

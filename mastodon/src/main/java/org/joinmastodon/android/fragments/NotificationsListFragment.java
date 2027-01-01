@@ -57,6 +57,8 @@ public class NotificationsListFragment extends BaseStatusListFragment<Notificati
 	private boolean onlyMentions;
 	private String maxID;
 	private boolean reloadingFromCache;
+	private boolean forceNetworkReload;
+	private boolean pendingNetworkRefresh;
 	private DiscoverInfoBannerHelper bannerHelper;
 	private String unreadMarker, realUnreadMarker;
 	private MenuItem markAllReadItem;
@@ -172,11 +174,30 @@ public class NotificationsListFragment extends BaseStatusListFragment<Notificati
 			knownAccounts.put(s.status.reblog.account.id, s.status.reblog.account);
 	}
 
+	void refreshFromNetwork(){
+		if(dataLoading){
+			if(reloadingFromCache)
+				pendingNetworkRefresh=true;
+			return;
+		}
+		if(!loaded){
+			reloadingFromCache=false;
+			forceNetworkReload=true;
+			loadData();
+		}else if(canRefreshWithoutUpsettingUser()){
+			reloadingFromCache=false;
+			forceNetworkReload=true;
+			refresh();
+		}
+	}
+
 	@Override
 	protected void doLoadData(int offset, int count){
+		boolean forceReload=offset==0 && (forceNetworkReload || (refreshing && !reloadingFromCache));
+		forceNetworkReload=false;
 		AccountSessionManager.getInstance()
 				.getAccount(accountID).getCacheController()
-				.getNotifications(offset>0 ? maxID : null, count, onlyMentions, false, refreshing && !reloadingFromCache, new SimpleCallback<>(this){
+				.getNotifications(offset>0 ? maxID : null, count, onlyMentions, false, forceReload, new SimpleCallback<>(this){
 					@Override
 					public void onSuccess(PaginatedResponse<List<Notification>> result){
 						if(getActivity()==null)
@@ -193,8 +214,23 @@ public class NotificationsListFragment extends BaseStatusListFragment<Notificati
 						if(bannerHelper!=null) bannerHelper.onBannerBecameVisible();
 						reloadingFromCache=false;
 						if (getParentFragment() instanceof NotificationsFragment nf) {
-							nf.updateMarkAllReadButton();
+							if(offset==0)
+								nf.onNotificationsLoaded(onlyMentions);
+							else
+								nf.updateMarkAllReadButton();
 						}
+						if(pendingNetworkRefresh){
+							pendingNetworkRefresh=false;
+							refreshFromNetwork();
+						}
+					}
+
+					@Override
+					public void onError(me.grishka.appkit.api.ErrorResponse error){
+						reloadingFromCache=false;
+						forceNetworkReload=false;
+						pendingNetworkRefresh=false;
+						super.onError(error);
 					}
 				});
 	}
@@ -214,6 +250,12 @@ public class NotificationsListFragment extends BaseStatusListFragment<Notificati
 	protected void onShown(){
 		super.onShown();
 		unreadMarker=realUnreadMarker=AccountSessionManager.get(accountID).getLastKnownNotificationsMarker();
+		if(getParentFragment() instanceof NotificationsFragment nf){
+			if(!nf.isTabVisibleToUser())
+				return;
+			if(!onlyMentions)
+				nf.clearBadgeAndTray();
+		}
 		if(!dataLoading && canRefreshWithoutUpsettingUser()){
 			reloadingFromCache=true;
 			refresh();
@@ -417,7 +459,8 @@ public class NotificationsListFragment extends BaseStatusListFragment<Notificati
 	void resetUnreadBackground(){
 		if (getParentFragment() instanceof NotificationsFragment nf) {
 			nf.unreadMarker=nf.realUnreadMarker;
-			list.invalidate();
+			if(list!=null)
+				list.invalidate();
 		}
 	}
 
@@ -425,16 +468,23 @@ public class NotificationsListFragment extends BaseStatusListFragment<Notificati
 	public void onRefresh(){
 		super.onRefresh();
 		if (getParentFragment() instanceof NotificationsFragment nf) {
-			if (!onlyMentions) nf.markAsRead();
-			else AccountSessionManager.get(accountID).reloadNotificationsMarker(m->{
-				nf.unreadMarker=nf.realUnreadMarker=m;
-				nf.updateMarkAllReadButton();
+			if (!onlyMentions) {
+				if (nf.isTabVisibleToUser()) {
+					nf.markAsRead();
+					nf.clearBadgeAndTray();
+				}
+			} else {
+				AccountSessionManager.get(accountID).reloadNotificationsMarker(m->{
+					nf.unreadMarker=nf.realUnreadMarker=m;
+					nf.updateMarkAllReadButton();
+				});
+			}
+		} else {
+			AccountSessionManager.get(accountID).reloadNotificationsMarker(m->{
+				unreadMarker=realUnreadMarker=m;
 			});
 		}
 		resetUnreadBackground();
-		AccountSessionManager.get(accountID).reloadNotificationsMarker(m->{
-			unreadMarker=realUnreadMarker=m;
-		});
 	}
 
 	private void updateMarkAllReadButton(){

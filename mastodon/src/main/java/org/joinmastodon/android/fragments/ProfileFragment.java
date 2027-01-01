@@ -380,12 +380,11 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 			pinnedPostsFragment=(PinnedPostsListFragment) getChildFragmentManager().getFragment(savedInstanceState, "pinnedPosts");
 		}
 
+		fab.setVisibility(View.GONE);
 		if(loaded){
 			bindHeaderView();
 			dataLoaded();
 			tabLayoutMediator.attach();
-		}else{
-			fab.setVisibility(View.GONE);
 		}
 
 		followersBtn.setOnClickListener(this::onFollowersOrFollowingClick);
@@ -420,10 +419,17 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 			return pos+1;
 		});
 
-		int colorBackground=UiUtils.getThemeColor(getActivity(), R.attr.colorM3Background);
 		int colorPrimary=UiUtils.getThemeColor(getActivity(), R.attr.colorM3Primary);
-		refreshLayout.setProgressBackgroundColorSchemeColor(UiUtils.alphaBlendColors(colorBackground, colorPrimary, 0.11f));
-		refreshLayout.setColorSchemeColors(colorPrimary);
+		refreshLayout.setProgressBackgroundColorSchemeColor(UiUtils.getElevatedSurfaceColor(getActivity(), 0.11f));
+		if(UiUtils.isFullTheme()){
+			refreshLayout.setColorSchemeColors(
+					colorPrimary,
+					UiUtils.getThemeColor(getActivity(), R.attr.colorM3Secondary),
+					UiUtils.getThemeColor(getActivity(), R.attr.colorLink)
+			);
+		}else{
+			refreshLayout.setColorSchemeColors(colorPrimary);
+		}
 
 		nameEdit.addTextChangedListener(new SimpleTextWatcher(e->editDirty=true));
 		bioEdit.addTextChangedListener(new SimpleTextWatcher(e->editDirty=true));
@@ -488,7 +494,6 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 			if(mediaFragment.loaded)
 				mediaFragment.onRefresh();
 		}
-		V.setVisibilityAnimated(fab, View.VISIBLE);
 	}
 
 	@Override
@@ -898,6 +903,10 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 				args.putString("profileDisplayUsername", account.getDisplayUsername());
 			}
 			Nav.go(getActivity(), ListsFragment.class, args);
+		}else if(id==R.id.account_relationships){
+			Bundle args=new Bundle();
+			args.putString("account", accountID);
+			Nav.go(getActivity(), org.joinmastodon.android.fragments.account_list.AccountRelationshipsFragment.class, args);
 		}else if(id==R.id.muted_accounts){
 			final Bundle args=new Bundle();
 			args.putString("account", accountID);
@@ -989,18 +998,14 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 	}
 
 	public ImageButton getFab() {
-		return fab;
+		return null;
 	}
 
 	@Override
-	public void showFab() {
-		if (getFragmentForPage(pager.getCurrentItem()) instanceof HasFab fabulous) fabulous.showFab();
-	}
+	public void showFab() {}
 
 	@Override
-	public void hideFab() {
-		if (getFragmentForPage(pager.getCurrentItem()) instanceof HasFab fabulous) fabulous.hideFab();
-	}
+	public void hideFab() {}
 
 	@Override
 	public boolean isScrolling() {
@@ -1258,9 +1263,7 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 
 		InputMethodManager imm=getActivity().getSystemService(InputMethodManager.class);
 		imm.hideSoftInputFromWindow(content.getWindowToken(), 0);
-		V.setVisibilityAnimated(fab, View.VISIBLE);
 		bindHeaderView();
-		V.setVisibilityAnimated(fab, View.VISIBLE);
 	}
 
 	private void saveAndExitEditMode(){
@@ -1566,7 +1569,7 @@ public class ProfileFragment extends LoaderFragment implements OnBackPressedList
 				value.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, check, null);
 			}else{
 				value.setTextColor(UiUtils.getThemeColor(getActivity(), android.R.attr.textColorPrimary));
-				value.setLinkTextColor(UiUtils.getThemeColor(getActivity(), android.R.attr.colorAccent));
+				value.setLinkTextColor(UiUtils.getThemeColor(getActivity(), R.attr.colorLink));
 				value.setCompoundDrawables(null, null, null, null);
 			}
 		}

@@ -9,9 +9,13 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
 import org.joinmastodon.android.E;
@@ -26,7 +30,9 @@ import org.joinmastodon.android.events.StatusDisplaySettingsChangedEvent;
 import org.joinmastodon.android.model.viewmodel.CheckableListItem;
 import org.joinmastodon.android.model.viewmodel.ListItem;
 import org.joinmastodon.android.ui.M3AlertDialogBuilder;
+import org.joinmastodon.android.ui.utils.UiUtils;
 import org.joinmastodon.android.ui.views.TextInputFrameLayout;
+import org.joinmastodon.android.ui.views.ThemeSwatchView;
 
 import java.util.Arrays;
 import java.util.List;
@@ -92,6 +98,7 @@ public class SettingsDisplayFragment extends BaseSettingsFragment<Void>{
 				pronounsInUserListingsItem=new CheckableListItem<>(R.string.sk_settings_display_pronouns_in_user_listings, 0, CheckableListItem.Style.CHECKBOX, GlobalUserPreferences.displayPronounsInUserListings, 0, i->toggleCheckableItem(pronounsInUserListingsItem))
 		));
 		trueBlackModeItem.checkedChangeListener=checked->onTrueBlackModeClick();
+		trueBlackModeItem.isEnabled=!lp.getCurrentColor().isFullTheme();
 	}
 
 	@Override
@@ -228,18 +235,41 @@ public class SettingsDisplayFragment extends BaseSettingsFragment<Void>{
 	private void onColorClick(ListItem<?> item_){
 		boolean multiple=AccountSessionManager.getInstance().getLoggedInAccounts().size() > 1;
 		int indexOffset=multiple ? 1 : 0;
+		ColorPreference[] allColors=ColorPreference.values();
 		int selected=lp.color==null ? 0 : lp.color.ordinal() + indexOffset;
 		int[] newSelected={selected};
-		List<String> items=Arrays.stream(ColorPreference.values()).map(ColorPreference::getName).map(this::getString).collect(Collectors.toList());
+		List<String> items=Arrays.stream(allColors).map(ColorPreference::getName).map(this::getString).collect(Collectors.toList());
 		if(multiple)
 			items.add(0, getString(R.string.sk_settings_color_palette_default, items.get(GlobalUserPreferences.color.ordinal())));
 
+		ArrayAdapter<String> adapter=new ArrayAdapter<>(getActivity(), R.layout.item_alert_color_palette, R.id.text, items){
+			@Override
+			public boolean hasStableIds(){
+				return true;
+			}
+
+			@NonNull
+			@Override
+			public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent){
+				View view=super.getView(position, convertView, parent);
+				ThemeSwatchView swatch=view.findViewById(R.id.swatch);
+				ColorPreference swatchColor=(multiple && position==0)
+						? GlobalUserPreferences.color
+						: allColors[position-indexOffset];
+				int[] preview=getPalettePreviewColors(swatchColor);
+				swatch.setColors(preview[0], preview[1], preview[2]);
+				return view;
+			}
+		};
+
 		Consumer<Boolean> save=(asDefault)->{
 			boolean defaultSelected=multiple && newSelected[0]==0;
-			ColorPreference pref=defaultSelected ? null : ColorPreference.values()[newSelected[0]-indexOffset];
-			if(pref!=lp.color){
-				ColorPreference prev=lp.color;
-				lp.color=asDefault ? null : pref;
+			ColorPreference pref=defaultSelected ? null : allColors[newSelected[0]-indexOffset];
+			ColorPreference prevEffective=lp.getCurrentColor();
+			ColorPreference newLocal=asDefault ? null : pref;
+			boolean changed=newLocal!=lp.color || ((asDefault || !multiple) && pref!=null && pref!=GlobalUserPreferences.color);
+			if(changed){
+				lp.color=newLocal;
 				lp.save();
 				if((asDefault || !multiple) && pref!=null){
 					GlobalUserPreferences.color=pref;
@@ -247,19 +277,75 @@ public class SettingsDisplayFragment extends BaseSettingsFragment<Void>{
 				}
 				colorItem.subtitle=getColorPaletteValue();
 				rebindItem(colorItem);
-				if(prev==null && pref!=null) restartActivityToApplyNewTheme();
-				else maybeApplyNewThemeRightNow(null, prev, null);
+				trueBlackModeItem.isEnabled=!lp.getCurrentColor().isFullTheme();
+				rebindItem(trueBlackModeItem);
+				maybeApplyNewThemeRightNow(null, prevEffective, null);
 			}
 		};
 
 		AlertDialog.Builder alert=new M3AlertDialogBuilder(getActivity())
 				.setTitle(R.string.sk_settings_color_palette)
-				.setSingleChoiceItems(items.stream().toArray(String[]::new),
-						selected, (dlg, item)->newSelected[0]=item)
+				.setSingleChoiceItems(adapter, selected, (dlg, item)->newSelected[0]=item)
 				.setPositiveButton(R.string.ok, (dlg, item)->save.accept(false))
 				.setNegativeButton(R.string.cancel, null);
 		if(multiple) alert.setNeutralButton(R.string.sk_set_as_default, (dlg, item)->save.accept(true));
 		alert.show();
+	}
+
+	private int[] getPalettePreviewColors(ColorPreference pref){
+		if(pref==null) pref=ColorPreference.MATERIAL3;
+		boolean isDark=UiUtils.isDarkTheme(null, GlobalUserPreferences.theme);
+		int defaultBg=getContext().getColor(isDark ? R.color.gray_900 : R.color.gray_25);
+		int defaultSurface=getContext().getColor(isDark ? R.color.gray_700 : R.color.gray_100);
+		return switch(pref){
+			case GRUVBOX -> new int[]{
+					getContext().getColor(isDark ? R.color.gruvbox_dark_bg : R.color.gruvbox_light_bg),
+					getContext().getColor(isDark ? R.color.gruvbox_dark_surface : R.color.gruvbox_light_surface),
+					getContext().getColor(isDark ? R.color.gruvbox_dark_primary : R.color.gruvbox_light_primary)
+			};
+			case NORD -> new int[]{
+					getContext().getColor(isDark ? R.color.nord_theme_bg : R.color.nord_light_bg),
+					getContext().getColor(isDark ? R.color.nord_theme_surface : R.color.nord_light_surface),
+					getContext().getColor(isDark ? R.color.nord_theme_primary : R.color.nord_light_primary)
+			};
+			case DRACULA -> new int[]{
+					getContext().getColor(isDark ? R.color.dracula_bg : R.color.dracula_light_bg),
+					getContext().getColor(isDark ? R.color.dracula_surface : R.color.dracula_light_surface),
+					getContext().getColor(isDark ? R.color.dracula_primary : R.color.dracula_light_primary)
+			};
+			case CATPPUCCIN -> new int[]{
+					getContext().getColor(isDark ? R.color.catppuccin_mocha_bg : R.color.catppuccin_latte_bg),
+					getContext().getColor(isDark ? R.color.catppuccin_mocha_surface : R.color.catppuccin_latte_surface),
+					getContext().getColor(isDark ? R.color.catppuccin_mocha_primary : R.color.catppuccin_latte_primary)
+			};
+			case SOLARIZED -> new int[]{
+					getContext().getColor(isDark ? R.color.solarized_dark_bg : R.color.solarized_light_bg),
+					getContext().getColor(isDark ? R.color.solarized_dark_surface : R.color.solarized_light_surface),
+					getContext().getColor(isDark ? R.color.solarized_dark_primary : R.color.solarized_light_primary)
+			};
+			case TOKYO_NIGHT -> new int[]{
+					getContext().getColor(isDark ? R.color.tokyo_night_bg : R.color.tokyo_night_light_bg),
+					getContext().getColor(isDark ? R.color.tokyo_night_surface : R.color.tokyo_night_light_surface),
+					getContext().getColor(isDark ? R.color.tokyo_night_primary : R.color.tokyo_night_light_primary)
+			};
+			case MATERIAL3 -> new int[]{
+					getContext().getColor(isDark ? R.color.m3_sys_dark_background : R.color.m3_sys_light_background),
+					getContext().getColor(isDark ? R.color.m3_sys_dark_surface_variant : R.color.m3_sys_light_surface_variant),
+					getContext().getColor(isDark ? R.color.m3_sys_dark_primary : R.color.m3_sys_light_primary)
+			};
+			case PURPLE -> new int[]{defaultBg, defaultSurface, getContext().getColor(isDark ? R.color.purple_primary_200 : R.color.purple_primary_600)};
+			case PINK -> new int[]{defaultBg, defaultSurface, getContext().getColor(isDark ? R.color.pink_primary_200 : R.color.pink_primary_600)};
+			case GREEN -> new int[]{defaultBg, defaultSurface, getContext().getColor(isDark ? R.color.green_primary_200 : R.color.green_primary_600)};
+			case BLUE -> new int[]{defaultBg, defaultSurface, getContext().getColor(isDark ? R.color.blue_primary_200 : R.color.blue_primary_600)};
+			case BROWN -> new int[]{defaultBg, defaultSurface, getContext().getColor(isDark ? R.color.brown_primary_200 : R.color.brown_primary_600)};
+			case RED -> new int[]{defaultBg, defaultSurface, getContext().getColor(isDark ? R.color.red_primary_200 : R.color.red_primary_600)};
+			case YELLOW -> new int[]{defaultBg, defaultSurface, getContext().getColor(isDark ? R.color.yellow_primary_200 : R.color.yellow_primary_600)};
+			case WHITE -> new int[]{
+					getContext().getColor(isDark ? R.color.white_gray_900 : R.color.white_gray_25),
+					getContext().getColor(isDark ? R.color.white_gray_700 : R.color.white_gray_100),
+					getContext().getColor(isDark ? R.color.white_primary_200 : R.color.white_primary_600)
+			};
+		};
 	}
 
 	private void onPublishTextClick(ListItem<?> item_){
@@ -304,14 +390,14 @@ public class SettingsDisplayFragment extends BaseSettingsFragment<Void>{
 	private void maybeApplyNewThemeRightNow(GlobalUserPreferences.ThemePreference prevTheme, ColorPreference prevColor, Boolean prevTrueBlack){
 		if(prevTheme==null) prevTheme=GlobalUserPreferences.theme;
 		if(prevTrueBlack==null) prevTrueBlack=GlobalUserPreferences.trueBlackTheme;
-		if(prevColor==null) prevColor=lp.getCurrentColor();
+		ColorPreference newColor=lp.getCurrentColor();
+		if(prevColor==null) prevColor=newColor;
 
-		boolean isCurrentDark=prevTheme==GlobalUserPreferences.ThemePreference.DARK ||
-				(prevTheme==GlobalUserPreferences.ThemePreference.AUTO && Build.VERSION.SDK_INT>=30 && getResources().getConfiguration().isNightModeActive());
-		boolean isNewDark=GlobalUserPreferences.theme==GlobalUserPreferences.ThemePreference.DARK ||
-				(GlobalUserPreferences.theme==GlobalUserPreferences.ThemePreference.AUTO && Build.VERSION.SDK_INT>=30 && getResources().getConfiguration().isNightModeActive());
-		boolean isNewBlack=GlobalUserPreferences.trueBlackTheme;
-		if(isCurrentDark!=isNewDark || prevColor!=lp.getCurrentColor() || (isNewDark && prevTrueBlack!=isNewBlack)){
+		boolean isCurrentDark=UiUtils.isDarkTheme(prevColor, prevTheme);
+		boolean isNewDark=UiUtils.isDarkTheme(newColor, GlobalUserPreferences.theme);
+		boolean isCurrentBlack=!prevColor.isFullTheme() && isCurrentDark && prevTrueBlack;
+		boolean isNewBlack=!newColor.isFullTheme() && isNewDark && GlobalUserPreferences.trueBlackTheme;
+		if(isCurrentDark!=isNewDark || prevColor!=newColor || isCurrentBlack!=isNewBlack){
 			restartActivityToApplyNewTheme();
 		}
 	}

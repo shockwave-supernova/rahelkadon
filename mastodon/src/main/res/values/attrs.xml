@@ -42,6 +42,19 @@
 	<attr name="colorFilledCardAlpha" format="color" />
 	<attr name="colorM3Success" format="color" />
 	<attr name="toolbarActionButtonStyle" format="reference" />
+	<attr name="colorLink" format="color" />
+	<attr name="colorTextMuted" format="color" />
+	<attr name="colorSurfaceCard" format="color" />
+	<attr name="colorSurfaceElevated" format="color" />
+	<attr name="colorSurfaceElevationTint1" format="color" />
+	<attr name="colorSurfaceElevationTint2" format="color" />
+	<attr name="colorSurfaceElevationTint3" format="color" />
+	<attr name="colorSearchFieldBackground" format="color" />
+	<attr name="colorPopupOverlayAlpha" format="color" />
+	<attr name="colorFabOverlayAlpha" format="color" />
+	<attr name="colorFabBackground" format="color" />
+	<attr name="colorFabIcon" format="color" />
+	<attr name="isFullTheme" format="boolean" />
 
 	<attr name="colorPrimary25" format="color" />
 	<attr name="colorPrimary50" format="color" />

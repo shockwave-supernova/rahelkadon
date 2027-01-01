@@ -17,6 +17,7 @@ import android.graphics.drawable.Drawable;
 import android.opengl.Visibility;
 import android.os.Build;
 import android.os.Bundle;
+import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -64,6 +65,63 @@ public class PushNotificationReceiver extends BroadcastReceiver{
 	private static final int SUMMARY_ID = 791;
 	private static int notificationId = 0;
 	private static final Map<String, Integer> notificationIdsForAccounts = new HashMap<>();
+
+	public static void clearNotificationsForAccount(Context context, String accountID){
+		if(context==null || TextUtils.isEmpty(accountID))
+			return;
+		NotificationManager nm=context.getSystemService(NotificationManager.class);
+		if(nm==null)
+			return;
+		StatusBarNotification[] active;
+		try{
+			active=nm.getActiveNotifications();
+		}catch(Exception x){
+			Log.w(TAG, "Failed to query active notifications", x);
+			return;
+		}
+		if(active==null || active.length==0)
+			return;
+
+		String channelPrefix=accountID+"_";
+		List<StatusBarNotification> groupSummaries=new ArrayList<>();
+		boolean hasOtherAccountNotifications=false;
+
+		for(StatusBarNotification sbn : active){
+			Notification n=sbn.getNotification();
+			boolean isGroupSummary=n!=null && (n.flags & Notification.FLAG_GROUP_SUMMARY)!=0;
+			if(isGroupSummary || sbn.getId()==SUMMARY_ID){
+				groupSummaries.add(sbn);
+				continue;
+			}
+			boolean matchesAccount=accountID.equals(sbn.getTag());
+			if(!matchesAccount && Build.VERSION.SDK_INT>=Build.VERSION_CODES.O && n!=null){
+				String channelId=n.getChannelId();
+				if(channelId!=null && channelId.startsWith(channelPrefix))
+					matchesAccount=true;
+			}
+			if(matchesAccount){
+				nm.cancel(sbn.getTag(), sbn.getId());
+			}else{
+				boolean isAudioPlayer=Build.VERSION.SDK_INT>=Build.VERSION_CODES.O
+						&& n!=null && "audioPlayer".equals(n.getChannelId());
+				if(!isAudioPlayer && (sbn.getTag()!=null || (Build.VERSION.SDK_INT>=Build.VERSION_CODES.O && n!=null && n.getChannelId()!=null))){
+					hasOtherAccountNotifications=true;
+				}
+			}
+		}
+
+		if(!hasOtherAccountNotifications){
+			for(StatusBarNotification summary : groupSummaries){
+				nm.cancel(summary.getTag(), summary.getId());
+			}
+		}else{
+			for(StatusBarNotification summary : groupSummaries){
+				if(accountID.equals(summary.getTag())){
+					nm.cancel(summary.getTag(), summary.getId());
+				}
+			}
+		}
+	}
 
 	@Override
 	public void onReceive(Context context, Intent intent){

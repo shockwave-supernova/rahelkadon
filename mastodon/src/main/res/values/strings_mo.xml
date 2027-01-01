@@ -4,8 +4,13 @@
     <string name="mo_app_name_debug" translatable="false">Rahelkadon Debug</string>
     <string name="mo_app_name_nightly" translatable="false">Rahelkadon Nightly</string>
 
-    <string name="mo_color_palette_nord">Nord</string>
     <string name="mo_color_palette_black_and_white">Black and White</string>
+    <string name="mo_color_palette_gruvbox">Gruvbox</string>
+    <string name="mo_color_palette_nord">Nord</string>
+    <string name="mo_color_palette_dracula">Dracula</string>
+    <string name="mo_color_palette_catppuccin">Catppuccin</string>
+    <string name="mo_color_palette_solarized">Solarized</string>
+    <string name="mo_color_palette_tokyo_night">Tokyo Night</string>
     <string name="mo_app_username" translatable="false">\@rahelkadon</string>
     <string name="mo_enable_dividers">Show post dividers</string>
     <string name="mo_relocate_publish_button">Relocate publish button</string>
@@ -182,4 +187,48 @@
 	<string name="ra_settings_hide_link_cards_summary">Do not render link preview cards while keeping links in post text</string>
 	<string name="ra_settings_hide_search_trends">Hide trends in search tab</string>
 	<string name="ra_settings_hide_search_trends_summary">Remove trending posts, hashtags, and news from the search screen</string>
+
+	<string name="ra_follows_and_followers">Follows &amp; followers</string>
+	<string name="ra_rel_loading_progress">Loading: %1$d following, %2$d followers…</string>
+	<string name="ra_rel_stats_line1">Following: %1$d · Followers: %2$d · Mutual: %3$d</string>
+	<string name="ra_rel_stats_line2">Inactive: %1$d · Moved: %2$d · Shown: %3$d</string>
+	<string name="ra_rel_filters">Filters</string>
+	<string name="ra_rel_filter_relation">Relationship</string>
+	<string name="ra_rel_filter_following">Following</string>
+	<string name="ra_rel_filter_followers">Followers</string>
+	<string name="ra_rel_filter_mutual">Mutual</string>
+	<string name="ra_rel_filter_status">Account status</string>
+	<string name="ra_rel_filter_all">All</string>
+	<string name="ra_rel_filter_active">Active</string>
+	<string name="ra_rel_filter_moved">Moved</string>
+	<string name="ra_rel_filter_activity">Activity</string>
+	<string name="ra_rel_filter_inactive">Inactive (&gt;30d)</string>
+	<string name="ra_rel_sort">Sort</string>
+	<string name="ra_rel_sort_newest">Newest first</string>
+	<string name="ra_rel_sort_active">Most active</string>
+	<string name="ra_rel_select_all">Select all</string>
+	<string name="ra_rel_selected_count">Selected: %d</string>
+	<string name="ra_rel_unfollow_selected">Unfollow (%d)</string>
+	<string name="ra_rel_remove_followers_selected">Remove followers (%d)</string>
+	<string name="ra_rel_confirm_unfollow_title">Unfollow accounts?</string>
+	<string name="ra_rel_confirm_unfollow_message">Unfollow %d selected account(s)?</string>
+	<string name="ra_rel_confirm_remove_title">Remove followers?</string>
+	<string name="ra_rel_confirm_remove_message">Remove %d selected account(s) from your followers?</string>
+	<string name="ra_rel_action_unfollow">Unfollow</string>
+	<string name="ra_rel_action_remove">Remove</string>
+	<string name="ra_rel_processing">Processing %1$d / %2$d…</string>
+	<string name="ra_rel_done_unfollow">Unfollowed %d account(s)</string>
+	<string name="ra_rel_done_remove">Removed %d follower(s)</string>
+	<string name="ra_rel_done_with_errors">Done: %1$d, failed: %2$d</string>
+	<string name="ra_rel_badge_moved">Moved</string>
+	<string name="ra_rel_badge_suspended">Suspended</string>
+	<string name="ra_rel_activity_today">today</string>
+	<string name="ra_rel_activity_yesterday">yesterday</string>
+	<string name="ra_rel_activity_days">%dd ago</string>
+	<string name="ra_rel_activity_months">%dmo ago</string>
+	<string name="ra_rel_activity_over_year">&gt;1y ago</string>
+	<string name="ra_rel_activity_none">no posts</string>
+	<string name="ra_rel_empty">No matching accounts</string>
+	<string name="ra_rel_load_error">Failed to load accounts</string>
+	<string name="ra_rel_mutual_desc">Mutual follow</string>
 </resources>

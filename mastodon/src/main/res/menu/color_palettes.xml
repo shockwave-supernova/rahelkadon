@@ -7,9 +7,14 @@
         <item android:id="@+id/green_color" android:title="@string/sk_color_palette_green"/>
         <item android:id="@+id/blue_color" android:title="@string/sk_color_palette_blue"/>
         <item android:id="@+id/brown_color" android:title="@string/sk_color_palette_brown"/>
-        <item android:id="@+id/yellow_color" android:title="@string/sk_color_palette_yellow"/>
         <item android:id="@+id/red_color" android:title="@string/sk_color_palette_red"/>
+        <item android:id="@+id/yellow_color" android:title="@string/sk_color_palette_yellow"/>
         <item android:id="@+id/black_and_white_color" android:title="@string/mo_color_palette_black_and_white"/>
+        <item android:id="@+id/gruvbox_color" android:title="@string/mo_color_palette_gruvbox"/>
         <item android:id="@+id/nord_color" android:title="@string/mo_color_palette_nord"/>
+        <item android:id="@+id/dracula_color" android:title="@string/mo_color_palette_dracula"/>
+        <item android:id="@+id/catppuccin_color" android:title="@string/mo_color_palette_catppuccin"/>
+        <item android:id="@+id/solarized_color" android:title="@string/mo_color_palette_solarized"/>
+        <item android:id="@+id/tokyo_night_color" android:title="@string/mo_color_palette_tokyo_night"/>
     </group>
 </menu>

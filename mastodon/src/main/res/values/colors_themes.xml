@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Gruvbox Dark -->
+	<color name="gruvbox_dark_bg">#282828</color>
+	<color name="gruvbox_dark_surface">#3C3836</color>
+	<color name="gruvbox_dark_elevated">#504945</color>
+	<color name="gruvbox_dark_divider">#665C54</color>
+	<color name="gruvbox_dark_text_primary">#EBDBB2</color>
+	<color name="gruvbox_dark_text_secondary">#A89984</color>
+	<color name="gruvbox_dark_primary">#FE8019</color>
+	<color name="gruvbox_dark_on_primary">#282828</color>
+	<color name="gruvbox_dark_container">#5A3318</color>
+	<color name="gruvbox_dark_on_container">#FFD2A6</color>
+	<color name="gruvbox_dark_secondary">#FABD2F</color>
+	<color name="gruvbox_dark_link">#FE8019</color>
+	<color name="gruvbox_dark_error">#FB4934</color>
+	<color name="gruvbox_dark_error_container">#5C231D</color>
+	<color name="gruvbox_dark_on_error_container">#FBF1C7</color>
+	<color name="gruvbox_dark_success">#B8BB26</color>
+	<color name="gruvbox_dark_bookmark">#8EC07C</color>
+	<color name="gruvbox_dark_primary_inverse">#AF3A03</color>
+
+	<!-- Gruvbox Light -->
+	<color name="gruvbox_light_bg">#FBF1C7</color>
+	<color name="gruvbox_light_surface">#F2E5BC</color>
+	<color name="gruvbox_light_elevated">#EBDBB2</color>
+	<color name="gruvbox_light_divider">#BDAE93</color>
+	<color name="gruvbox_light_text_primary">#3C3836</color>
+	<color name="gruvbox_light_text_secondary">#665C54</color>
+	<color name="gruvbox_light_primary">#AF3A03</color>
+	<color name="gruvbox_light_on_primary">#FBF1C7</color>
+	<color name="gruvbox_light_container">#F0CEAE</color>
+	<color name="gruvbox_light_on_container">#6E2402</color>
+	<color name="gruvbox_light_secondary">#B57614</color>
+	<color name="gruvbox_light_link">#AF3A03</color>
+	<color name="gruvbox_light_error">#9D0006</color>
+	<color name="gruvbox_light_error_container">#F5D6CE</color>
+	<color name="gruvbox_light_on_error_container">#5C0E0A</color>
+	<color name="gruvbox_light_success">#79740E</color>
+	<color name="gruvbox_light_bookmark">#427B58</color>
+	<color name="gruvbox_light_primary_inverse">#FE8019</color>
+
+	<!-- Dracula -->
+	<color name="dracula_bg">#282A36</color>
+	<color name="dracula_surface">#343746</color>
+	<color name="dracula_elevated">#44475A</color>
+	<color name="dracula_divider">#44475A</color>
+	<color name="dracula_text_primary">#F8F8F2</color>
+	<color name="dracula_text_secondary">#9AA6CC</color>
+	<color name="dracula_text_muted">#6272A4</color>
+	<color name="dracula_primary">#BD93F9</color>
+	<color name="dracula_on_primary">#282A36</color>
+	<color name="dracula_container">#493B6B</color>
+	<color name="dracula_on_container">#E5D4FF</color>
+	<color name="dracula_secondary">#FF79C6</color>
+	<color name="dracula_link">#BD93F9</color>
+	<color name="dracula_error">#FF5555</color>
+	<color name="dracula_error_container">#5C262C</color>
+	<color name="dracula_on_error_container">#F8F8F2</color>
+	<color name="dracula_success">#50FA7B</color>
+	<color name="dracula_favorite">#F1FA8C</color>
+	<color name="dracula_primary_inverse">#6A3EC8</color>
+
+	<!-- Nord -->
+	<color name="nord_theme_bg">#2E3440</color>
+	<color name="nord_theme_surface">#3B4252</color>
+	<color name="nord_theme_elevated">#434C5E</color>
+	<color name="nord_theme_divider">#4C566A</color>
+	<color name="nord_theme_text_primary">#ECEFF4</color>
+	<color name="nord_theme_text_secondary">#D8DEE9</color>
+	<color name="nord_theme_primary">#88C0D0</color>
+	<color name="nord_theme_on_primary">#2E3440</color>
+	<color name="nord_theme_container">#364D5E</color>
+	<color name="nord_theme_on_container">#D8EEF5</color>
+	<color name="nord_theme_secondary">#81A1C1</color>
+	<color name="nord_theme_link">#88C0D0</color>
+	<color name="nord_theme_error">#BF616A</color>
+	<color name="nord_theme_error_container">#523038</color>
+	<color name="nord_theme_on_error_container">#ECEFF4</color>
+	<color name="nord_theme_success">#A3BE8C</color>
+	<color name="nord_theme_favorite">#EBCB8B</color>
+	<color name="nord_theme_primary_inverse">#5E81AC</color>
+
+	<!-- Catppuccin Mocha -->
+	<color name="catppuccin_mocha_bg">#1E1E2E</color>
+	<color name="catppuccin_mocha_surface">#313244</color>
+	<color name="catppuccin_mocha_elevated">#45475A</color>
+	<color name="catppuccin_mocha_divider">#585B70</color>
+	<color name="catppuccin_mocha_text_primary">#CDD6F4</color>
+	<color name="catppuccin_mocha_text_secondary">#A6ADC8</color>
+	<color name="catppuccin_mocha_primary">#CBA6F7</color>
+	<color name="catppuccin_mocha_on_primary">#1E1E2E</color>
+	<color name="catppuccin_mocha_container">#44365E</color>
+	<color name="catppuccin_mocha_on_container">#EAD9FF</color>
+	<color name="catppuccin_mocha_secondary">#F5C2E7</color>
+	<color name="catppuccin_mocha_link">#CBA6F7</color>
+	<color name="catppuccin_mocha_error">#F38BA8</color>
+	<color name="catppuccin_mocha_error_container">#572B3B</color>
+	<color name="catppuccin_mocha_on_error_container">#CDD6F4</color>
+	<color name="catppuccin_mocha_success">#A6E3A1</color>
+	<color name="catppuccin_mocha_favorite">#F9E2AF</color>
+	<color name="catppuccin_mocha_primary_inverse">#8839EF</color>
+
+	<!-- Catppuccin Latte -->
+	<color name="catppuccin_latte_bg">#EFF1F5</color>
+	<color name="catppuccin_latte_surface">#E6E9EF</color>
+	<color name="catppuccin_latte_elevated">#CCD0DA</color>
+	<color name="catppuccin_latte_divider">#BCC0CC</color>
+	<color name="catppuccin_latte_text_primary">#4C4F69</color>
+	<color name="catppuccin_latte_text_secondary">#6C6F85</color>
+	<color name="catppuccin_latte_primary">#8839EF</color>
+	<color name="catppuccin_latte_on_primary">#EFF1F5</color>
+	<color name="catppuccin_latte_container">#E2D1FA</color>
+	<color name="catppuccin_latte_on_container">#4E1A94</color>
+	<color name="catppuccin_latte_secondary">#EA76CB</color>
+	<color name="catppuccin_latte_link">#8839EF</color>
+	<color name="catppuccin_latte_error">#D20F39</color>
+	<color name="catppuccin_latte_error_container">#F7D3DC</color>
+	<color name="catppuccin_latte_on_error_container">#69071C</color>
+	<color name="catppuccin_latte_success">#40A02B</color>
+	<color name="catppuccin_latte_favorite">#DF8E1D</color>
+	<color name="catppuccin_latte_primary_inverse">#CBA6F7</color>
+
+	<!-- Solarized Dark -->
+	<color name="solarized_dark_bg">#002B36</color>
+	<color name="solarized_dark_surface">#073642</color>
+	<color name="solarized_dark_elevated">#0B414F</color>
+	<color name="solarized_dark_divider">#1A5260</color>
+	<color name="solarized_dark_text_primary">#93A1A1</color>
+	<color name="solarized_dark_text_secondary">#839496</color>
+	<color name="solarized_dark_primary">#268BD2</color>
+	<color name="solarized_dark_on_primary">#FDF6E3</color>
+	<color name="solarized_dark_container">#0F4463</color>
+	<color name="solarized_dark_on_container">#BCE3FF</color>
+	<color name="solarized_dark_secondary">#B58900</color>
+	<color name="solarized_dark_link">#268BD2</color>
+	<color name="solarized_dark_error">#DC322F</color>
+	<color name="solarized_dark_error_container">#4D1D1E</color>
+	<color name="solarized_dark_on_error_container">#FDF6E3</color>
+	<color name="solarized_dark_success">#859900</color>
+	<color name="solarized_dark_surface_inverse">#EEE8D5</color>
+
+	<!-- Solarized Light -->
+	<color name="solarized_light_bg">#FDF6E3</color>
+	<color name="solarized_light_surface">#EEE8D5</color>
+	<color name="solarized_light_elevated">#E2DBC5</color>
+	<color name="solarized_light_divider">#C9C1AA</color>
+	<color name="solarized_light_text_primary">#586E75</color>
+	<color name="solarized_light_text_secondary">#657B83</color>
+	<color name="solarized_light_primary">#268BD2</color>
+	<color name="solarized_light_on_primary">#FDF6E3</color>
+	<color name="solarized_light_container">#CBE0ED</color>
+	<color name="solarized_light_on_container">#0D4C78</color>
+	<color name="solarized_light_secondary">#B58900</color>
+	<color name="solarized_light_link">#268BD2</color>
+	<color name="solarized_light_error">#DC322F</color>
+	<color name="solarized_light_error_container">#F7D8D0</color>
+	<color name="solarized_light_on_error_container">#6E1614</color>
+	<color name="solarized_light_success">#859900</color>
+	<color name="solarized_light_surface_inverse">#073642</color>
+
+	<!-- Tokyo Night -->
+	<color name="tokyo_night_bg">#1A1B26</color>
+	<color name="tokyo_night_surface">#24283B</color>
+	<color name="tokyo_night_elevated">#292E42</color>
+	<color name="tokyo_night_divider">#3B4261</color>
+	<color name="tokyo_night_text_primary">#C0CAF5</color>
+	<color name="tokyo_night_text_secondary">#9AA5CE</color>
+	<color name="tokyo_night_primary">#7AA2F7</color>
+	<color name="tokyo_night_on_primary">#1A1B26</color>
+	<color name="tokyo_night_container">#2D3B5E</color>
+	<color name="tokyo_night_on_container">#CFE0FF</color>
+	<color name="tokyo_night_secondary">#BB9AF7</color>
+	<color name="tokyo_night_link">#7AA2F7</color>
+	<color name="tokyo_night_error">#F7768E</color>
+	<color name="tokyo_night_error_container">#522737</color>
+	<color name="tokyo_night_on_error_container">#C0CAF5</color>
+	<color name="tokyo_night_success">#9ECE6A</color>
+	<color name="tokyo_night_favorite">#E0AF68</color>
+	<color name="tokyo_night_primary_inverse">#3D59A1</color>
+
+	<!-- Nord Light (Snow Storm) -->
+	<color name="nord_light_bg">#ECEFF4</color>
+	<color name="nord_light_surface">#E5E9F0</color>
+	<color name="nord_light_elevated">#D8DEE9</color>
+	<color name="nord_light_divider">#C8D0DF</color>
+	<color name="nord_light_text_primary">#2E3440</color>
+	<color name="nord_light_text_secondary">#4C566A</color>
+	<color name="nord_light_text_muted">#616E88</color>
+	<color name="nord_light_primary">#5E81AC</color>
+	<color name="nord_light_on_primary">#ECEFF4</color>
+	<color name="nord_light_container">#C8D8E8</color>
+	<color name="nord_light_on_container">#243B55</color>
+	<color name="nord_light_secondary">#81A1C1</color>
+	<color name="nord_light_link">#5E81AC</color>
+	<color name="nord_light_error">#BF616A</color>
+	<color name="nord_light_error_container">#F4DADB</color>
+	<color name="nord_light_on_error_container">#6B1F27</color>
+	<color name="nord_light_success">#5B8A5B</color>
+	<color name="nord_light_favorite">#D08770</color>
+	<color name="nord_light_primary_inverse">#88C0D0</color>
+
+	<!-- Dracula Light -->
+	<color name="dracula_light_bg">#F8F8F2</color>
+	<color name="dracula_light_surface">#ECECE4</color>
+	<color name="dracula_light_elevated">#E2E2D8</color>
+	<color name="dracula_light_divider">#D4D4CC</color>
+	<color name="dracula_light_text_primary">#282A36</color>
+	<color name="dracula_light_text_secondary">#565E78</color>
+	<color name="dracula_light_text_muted">#6E7691</color>
+	<color name="dracula_light_primary">#644AC9</color>
+	<color name="dracula_light_on_primary">#F8F8F2</color>
+	<color name="dracula_light_container">#DFD7F7</color>
+	<color name="dracula_light_on_container">#3D268A</color>
+	<color name="dracula_light_secondary">#8C73E6</color>
+	<color name="dracula_light_link">#644AC9</color>
+	<color name="dracula_light_error">#CB3A2A</color>
+	<color name="dracula_light_error_container">#F8D8D4</color>
+	<color name="dracula_light_on_error_container">#6B170F</color>
+	<color name="dracula_light_success">#14710A</color>
+	<color name="dracula_light_favorite">#A3144D</color>
+	<color name="dracula_light_primary_inverse">#BD93F9</color>
+
+	<!-- Tokyo Night Light (Day) -->
+	<color name="tokyo_night_light_bg">#E6E7ED</color>
+	<color name="tokyo_night_light_surface">#DCDEE6</color>
+	<color name="tokyo_night_light_elevated">#D0D2DC</color>
+	<color name="tokyo_night_light_divider">#BFC3D4</color>
+	<color name="tokyo_night_light_text_primary">#343B58</color>
+	<color name="tokyo_night_light_text_secondary">#5A6382</color>
+	<color name="tokyo_night_light_text_muted">#787E99</color>
+	<color name="tokyo_night_light_primary">#2E7DE9</color>
+	<color name="tokyo_night_light_on_primary">#FFFFFF</color>
+	<color name="tokyo_night_light_container">#C8D8F5</color>
+	<color name="tokyo_night_light_on_container">#16468A</color>
+	<color name="tokyo_night_light_secondary">#7847BD</color>
+	<color name="tokyo_night_light_link">#2E7DE9</color>
+	<color name="tokyo_night_light_error">#F52A65</color>
+	<color name="tokyo_night_light_error_container">#FAD4DF</color>
+	<color name="tokyo_night_light_on_error_container">#7A0D2E</color>
+	<color name="tokyo_night_light_success">#387068</color>
+	<color name="tokyo_night_light_favorite">#B15C00</color>
+	<color name="tokyo_night_light_primary_inverse">#7AA2F7</color>
+</resources>

@@ -210,8 +210,7 @@ public class SplashFragment extends AppKitFragment{
 		View sheetView=getActivity().getLayoutInflater().inflate(R.layout.intro_bottom_sheet, null);
 		BottomSheet sheet=new BottomSheet(getActivity());
 		sheet.setContentView(sheetView);
-		sheet.setNavigationBarBackground(new ColorDrawable(UiUtils.alphaBlendColors(UiUtils.getThemeColor(getActivity(), R.attr.colorM3Surface),
-				UiUtils.getThemeColor(getActivity(), R.attr.colorM3Primary), 0.05f)), !UiUtils.isDarkTheme());
+		sheet.setNavigationBarBackground(new ColorDrawable(UiUtils.getBottomSheetNavBarColor(getActivity())), !UiUtils.isDarkTheme());
 		sheet.show();
 	}
 

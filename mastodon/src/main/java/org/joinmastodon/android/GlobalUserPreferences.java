@@ -146,7 +146,7 @@ public class GlobalUserPreferences{
 		overlayMedia=prefs.getBoolean("overlayMedia", false);
 		showSuicideHelp=prefs.getBoolean("showSuicideHelp", true);
 		underlinedLinks=prefs.getBoolean("underlinedLinks", true);
-		color=ColorPreference.valueOf(prefs.getString("color", MATERIAL3.name()));
+		color=ColorPreference.fromString(prefs.getString("color", MATERIAL3.name()), MATERIAL3);
 		likeIcon=prefs.getBoolean("likeIcon", false);
 
 		uniformNotificationIcon=prefs.getBoolean("uniformNotificationIcon", false);

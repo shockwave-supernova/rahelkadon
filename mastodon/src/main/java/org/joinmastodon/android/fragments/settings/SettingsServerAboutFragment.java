@@ -189,8 +189,8 @@ public class SettingsServerAboutFragment extends LoaderFragment{
 							templateParams.put("content", result.content);
 							templateParams.put("colorSurface", getThemeColorAsCss(R.attr.colorM3Surface, 1));
 							templateParams.put("colorOnSurface", getThemeColorAsCss(R.attr.colorM3OnSurface, 1));
-							templateParams.put("colorPrimary", getThemeColorAsCss(R.attr.colorM3Primary, 1));
-							templateParams.put("colorPrimaryTransparent", getThemeColorAsCss(R.attr.colorM3Primary, 0.2f));
+							templateParams.put("colorPrimary", getThemeColorAsCss(R.attr.colorLink, 1));
+							templateParams.put("colorPrimaryTransparent", getThemeColorAsCss(R.attr.colorLink, 0.2f));
 							for(Map.Entry<String, String> param:templateParams.entrySet()){
 								template=template.replace("{{"+param.getKey()+"}}", param.getValue());
 							}

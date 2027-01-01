@@ -73,6 +73,7 @@ import me.grishka.appkit.imageloader.requests.ImageLoaderRequest;
 import me.grishka.appkit.imageloader.requests.UrlImageLoaderRequest;
 import me.grishka.appkit.utils.CubicBezierInterpolator;
 import me.grishka.appkit.utils.V;
+import me.grishka.appkit.views.UsableRecyclerView;
 
 public class HeaderStatusDisplayItem extends StatusDisplayItem{
 	private Account user;
@@ -143,7 +144,7 @@ public class HeaderStatusDisplayItem extends StatusDisplayItem{
 		return avaRequest;
 	}
 
-	public static class Holder extends StatusDisplayItem.Holder<HeaderStatusDisplayItem> implements ImageLoaderViewHolder{
+	public static class Holder extends StatusDisplayItem.Holder<HeaderStatusDisplayItem> implements ImageLoaderViewHolder, UsableRecyclerView.LongClickable{
 		private final TextView name, time, username, extraText;
 		private final View collapseBtn, branchCollapseBtn, timeUsernameSeparator;
 		private final ImageView avatar, more, visibility, deleteNotification, unreadIndicator, markAsRead, collapseBtnIcon, branchCollapseBtnIcon, botIcon;
@@ -190,13 +191,6 @@ public class HeaderStatusDisplayItem extends StatusDisplayItem{
 						item.onToggleBranchCollapse.run();
 				});
 			}
-			itemView.setOnLongClickListener(v->{
-				if(item!=null && item.threadDepth>=1 && item.hasCollapsibleBranch && !item.inset && item.onToggleBranchCollapse!=null){
-					item.onToggleBranchCollapse.run();
-					return true;
-				}
-				return false;
-			});
 
 			optionsMenu=new PopupMenu(activity, more);
 			optionsMenu.inflate(R.menu.post);
@@ -363,15 +357,20 @@ public class HeaderStatusDisplayItem extends StatusDisplayItem{
 			botIcon.setVisibility(item.user.bot ? View.VISIBLE : View.GONE);
 			botIcon.setColorFilter(username.getCurrentTextColor());
 
-			deleteNotification.setVisibility(GlobalUserPreferences.enableDeleteNotifications && item.notification!=null && !item.inset ? View.VISIBLE : View.GONE);
-			visibility.setVisibility(item.hasVisibilityToggle ? View.VISIBLE : View.GONE);
-			if (item.hasVisibilityToggle){
-				boolean visible = item.status.sensitiveRevealed && (!item.status.hasSpoiler() || item.status.spoilerRevealed);
-				visibility.setAlpha(visible ? 1 : 0f);
-				visibility.setScaleY(visible ? 1 : 0.8f);
-				visibility.setScaleX(visible ? 1 : 0.8f);
-				visibility.setEnabled(visible);
-			}
+			boolean showDelete=GlobalUserPreferences.enableDeleteNotifications && item.notification!=null && !item.inset;
+			deleteNotification.setVisibility(showDelete ? View.VISIBLE : View.GONE);
+			deleteNotification.setClickable(showDelete);
+
+			visibility.animate().cancel();
+			boolean showVisibility=item.hasVisibilityToggle
+					&& item.status.sensitiveRevealed
+					&& (!item.status.hasSpoiler() || item.status.spoilerRevealed);
+			visibility.setVisibility(showVisibility ? View.VISIBLE : View.GONE);
+			visibility.setAlpha(showVisibility ? 1f : 0f);
+			visibility.setScaleY(showVisibility ? 1f : 0.8f);
+			visibility.setScaleX(showVisibility ? 1f : 0.8f);
+			visibility.setEnabled(showVisibility);
+			visibility.setClickable(showVisibility);
 			itemView.setPadding(itemView.getPaddingLeft(), itemView.getPaddingTop(), itemView.getPaddingRight(), item.needBottomPadding ? V.dp(16) : 0);
 			if(TextUtils.isEmpty(item.extraText)){
 				if (item.status != null) {
@@ -382,10 +381,10 @@ public class HeaderStatusDisplayItem extends StatusDisplayItem{
 				extraText.setVisibility(View.VISIBLE);
 				extraText.setText(item.extraText);
 			}
-			more.setVisibility(item.announcement != null || item.inset ||
-					(item.notification != null && item.notification.report != null)
-					? View.GONE : View.VISIBLE);
-			more.setOnClickListener(this::onMoreClick);
+			boolean showMore=item.announcement == null && !item.inset &&
+					(item.notification == null || item.notification.report == null);
+			more.setVisibility(showMore ? View.VISIBLE : View.GONE);
+			more.setClickable(showMore);
 			avatar.setClickable(!item.inset);
 			avatar.setContentDescription(item.parentFragment.getString(R.string.avatar_description, item.user.acct));
 			if(currentRelationshipRequest!=null){
@@ -416,8 +415,10 @@ public class HeaderStatusDisplayItem extends StatusDisplayItem{
 						}
 					}).exec(item.accountID);
 				});
+				markAsRead.setClickable(!item.announcement.read);
 			} else {
 				markAsRead.setVisibility(View.GONE);
+				markAsRead.setClickable(false);
 			}
 
 			bindCollapseButton();
@@ -427,11 +428,22 @@ public class HeaderStatusDisplayItem extends StatusDisplayItem{
 					item.inset ? V.dp(10) : V.dp(4), itemView.getPaddingBottom());
 		}
 
+		@Override
+		public boolean onLongClick(){
+			if(item!=null && item.threadDepth>=1 && item.hasCollapsibleBranch && !item.inset && item.onToggleBranchCollapse!=null){
+				item.onToggleBranchCollapse.run();
+				return true;
+			}
+			return false;
+		}
+
 		private void bindBranchCollapseButton(){
 			if(branchCollapseBtn==null)
 				return;
 			boolean show=item.threadDepth>=1 && item.hasCollapsibleBranch && !item.inset && item.onToggleBranchCollapse!=null;
 			branchCollapseBtn.setVisibility(show ? View.VISIBLE : View.GONE);
+			branchCollapseBtn.setClickable(show);
+			branchCollapseBtn.setFocusable(show);
 			if(show){
 				if(branchCollapseBtnIcon!=null){
 					branchCollapseBtnIcon.setScaleY(item.branchCollapsed ? 1f : -1f);
@@ -448,6 +460,7 @@ public class HeaderStatusDisplayItem extends StatusDisplayItem{
 			boolean allowCollapseLongPost=!(item.parentFragment instanceof ThreadFragment);
 			boolean expandable=allowCollapseLongPost && item.status!=null && item.status.textExpandable;
 			collapseBtn.setVisibility(expandable ? View.VISIBLE : View.GONE);
+			collapseBtn.setClickable(expandable);
 			if(expandable) {
 				bindCollapseButtonText();
 				collapseBtnIcon.setScaleY(item.status.textExpanded ? -1 : 1);
@@ -466,13 +479,27 @@ public class HeaderStatusDisplayItem extends StatusDisplayItem{
 		}
 
 		public void animateVisibilityToggle(boolean visible){
-			visibility.animate()
-					.alpha(visible ? 1 : 0)
-					.scaleX(visible ? 1 : 0.8f)
-					.scaleY(visible ? 1 : 0.8f)
-					.setInterpolator(CubicBezierInterpolator.DEFAULT)
-					.start();
+			visibility.animate().cancel();
 			visibility.setEnabled(visible);
+			visibility.setClickable(visible);
+			if(visible){
+				visibility.setVisibility(View.VISIBLE);
+				visibility.animate()
+						.alpha(1f)
+						.scaleX(1f)
+						.scaleY(1f)
+						.setInterpolator(CubicBezierInterpolator.DEFAULT)
+						.withEndAction(null)
+						.start();
+			}else{
+				visibility.animate()
+						.alpha(0f)
+						.scaleX(0.8f)
+						.scaleY(0.8f)
+						.setInterpolator(CubicBezierInterpolator.DEFAULT)
+						.withEndAction(()->visibility.setVisibility(View.GONE))
+						.start();
+			}
 		}
 
 		@Override

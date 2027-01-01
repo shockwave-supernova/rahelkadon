@@ -323,7 +323,7 @@ public class CustomEmojiPopupKeyboard extends PopupKeyboard{
 
 		public SectionHeaderViewHolder(){
 			super(activity, R.layout.item_emoji_section, list);
-			background=new ColorDrawable(UiUtils.alphaBlendThemeColors(activity, R.attr.colorM3Surface, R.attr.colorM3Primary, .08f));
+			background=new ColorDrawable(UiUtils.getElevatedSurfaceColor(activity, .08f));
 			itemView.setBackground(background);
 		}
 

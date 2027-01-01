@@ -83,7 +83,7 @@ public class AccountLocalPreferences{
 		keepOnlyLatestNotification=prefs.getBoolean("keepOnlyLatestNotification", false);
 		emojiReactionsEnabled=prefs.getBoolean("emojiReactionsEnabled", instance.map(i->i.isAkkoma() || i.isIceshrimp()).orElse(false));
 		showEmojiReactions=ShowEmojiReactions.valueOf(prefs.getString("showEmojiReactions", ShowEmojiReactions.HIDE_EMPTY.name()));
-		color=prefs.contains("color") ? ColorPreference.valueOf(prefs.getString("color", null)) : null;
+		color=prefs.contains("color") ? ColorPreference.fromString(prefs.getString("color", null), null) : null;
 		recentCustomEmoji=fromJson(prefs.getString("recentCustomEmoji", null), recentCustomEmojiType, new ArrayList<>());
 
 		notificationFilters=fromJson(prefs.getString("notificationFilters", gson.toJson(PushSubscription.Alerts.ofAll())), notificationFiltersType, PushSubscription.Alerts.ofAll());
@@ -139,8 +139,45 @@ public class AccountLocalPreferences{
 		BROWN,
 		RED,
 		YELLOW,
+		WHITE,
+		GRUVBOX,
 		NORD,
-		WHITE;
+		DRACULA,
+		CATPPUCCIN,
+		SOLARIZED,
+		TOKYO_NIGHT;
+
+		public static ColorPreference fromString(String name, ColorPreference fallback){
+			if(name==null) return fallback;
+			String trimmed=name.trim();
+			if(trimmed.isEmpty()) return fallback;
+			return switch(trimmed){
+				case "GRUVBOX_DARK", "GRUVBOX_LIGHT" -> GRUVBOX;
+				case "CATPPUCCIN_MOCHA", "CATPPUCCIN_LATTE" -> CATPPUCCIN;
+				case "SOLARIZED_DARK", "SOLARIZED_LIGHT" -> SOLARIZED;
+				case "HOMEBREW" -> fallback;
+				default -> {
+					try{
+						yield ColorPreference.valueOf(trimmed);
+					}catch(IllegalArgumentException ignored){
+						try{
+							int idx=Integer.parseInt(trimmed);
+							ColorPreference[] values=ColorPreference.values();
+							yield (idx>=0 && idx<values.length) ? values[idx] : fallback;
+						}catch(NumberFormatException ignored2){
+							yield fallback;
+						}
+					}
+				}
+			};
+		}
+
+		public boolean isFullTheme(){
+			return switch(this){
+				case GRUVBOX, NORD, DRACULA, CATPPUCCIN, SOLARIZED, TOKYO_NIGHT -> true;
+				default -> false;
+			};
+		}
 
 		public @StringRes int getName() {
 			return switch(this){
@@ -152,8 +189,13 @@ public class AccountLocalPreferences{
 				case BROWN -> R.string.sk_color_palette_brown;
 				case RED -> R.string.sk_color_palette_red;
 				case YELLOW -> R.string.sk_color_palette_yellow;
-				case NORD -> R.string.mo_color_palette_nord;
 				case WHITE -> R.string.mo_color_palette_black_and_white;
+				case GRUVBOX -> R.string.mo_color_palette_gruvbox;
+				case NORD -> R.string.mo_color_palette_nord;
+				case DRACULA -> R.string.mo_color_palette_dracula;
+				case CATPPUCCIN -> R.string.mo_color_palette_catppuccin;
+				case SOLARIZED -> R.string.mo_color_palette_solarized;
+				case TOKYO_NIGHT -> R.string.mo_color_palette_tokyo_night;
 			};
 		}
 	}

@@ -26,9 +26,7 @@ public class DummyStatusDisplayItem extends StatusDisplayItem {
 
 		public Holder(Context context) {
 			super(new Space(context));
-			params=new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0);
-
-			params.setMargins(0, 0, 0, V.dp(16));
+			params=new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, V.dp(16));
 			itemView.setLayoutParams(params);
 		}
 

@@ -13,6 +13,7 @@
 		android:layout_height="wrap_content"
 		android:layout_gravity="center_horizontal"
 		android:orientation="vertical"
+		android:background="?colorSurfaceCard"
 		android:foreground="@drawable/fg_link_card"
 		android:padding="1dp"
 		android:maxWidth="400dp">

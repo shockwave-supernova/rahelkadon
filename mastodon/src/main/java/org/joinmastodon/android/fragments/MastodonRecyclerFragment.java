@@ -47,7 +47,6 @@ public abstract class MastodonRecyclerFragment<T> extends BaseRecyclerFragment<T
 			list.addOnScrollListener(elevationOnScrollListener=new ElevationOnScrollListener((FragmentRootLinearLayout) view, getViewsForElevationEffect()));
 		if(refreshLayout!=null)
 			setRefreshLayoutColors(refreshLayout);
-
 	}
 
 	@Override
@@ -68,6 +67,15 @@ public abstract class MastodonRecyclerFragment<T> extends BaseRecyclerFragment<T
 	}
 
 	public static void setRefreshLayoutColors(SwipeRefreshLayout l) {
+		if (UiUtils.isFullTheme()) {
+			l.setColorSchemeColors(
+					UiUtils.getThemeColor(l.getContext(), R.attr.colorM3Primary),
+					UiUtils.getThemeColor(l.getContext(), R.attr.colorM3Secondary),
+					UiUtils.getThemeColor(l.getContext(), R.attr.colorLink)
+			);
+			l.setProgressBackgroundColorSchemeColor(UiUtils.getThemeColor(l.getContext(), R.attr.colorSurfaceElevated));
+			return;
+		}
 		List<Integer> colors = new ArrayList<>(Arrays.asList(
 				UiUtils.isDarkTheme() ? R.color.primary_200 : R.color.primary_600,
 				UiUtils.isDarkTheme() ? R.color.red_primary_200 : R.color.red_primary_600,

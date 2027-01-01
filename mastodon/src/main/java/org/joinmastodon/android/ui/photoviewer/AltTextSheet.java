@@ -23,8 +23,7 @@ public class AltTextSheet extends BottomSheet{
 		TextView altText=findViewById(R.id.alt_text);
 		altText.setText(attachment.description);
 		findViewById(R.id.alt_text_help).setOnClickListener(v->showAltTextHelp());
-		setNavigationBarBackground(new ColorDrawable(UiUtils.alphaBlendColors(UiUtils.getThemeColor(context, R.attr.colorM3Surface),
-				UiUtils.getThemeColor(context, R.attr.colorM3Primary), 0.05f)), !UiUtils.isDarkTheme());
+		setNavigationBarBackground(new ColorDrawable(UiUtils.getBottomSheetNavBarColor(context)), !UiUtils.isDarkTheme());
 	}
 
 	private void showAltTextHelp(){

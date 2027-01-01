@@ -16,6 +16,7 @@ public class MediaGridLayout extends ViewGroup{
 	private static final int GAP=2;
 	private PhotoLayoutHelper.TiledLayoutResult tiledLayout;
 	private int[] columnStarts, columnEnds, rowStarts, rowEnds;
+	private int contentLeft, contentRight;
 
 	public MediaGridLayout(Context context){
 		this(context, null);
@@ -93,6 +94,15 @@ public class MediaGridLayout extends ViewGroup{
 			xOffset=(r-l)/2-maxWidth/2;
 		}
 
+		int contentWidth=columnEnds[tiledLayout.columnSizes.length-1];
+		int newLeft=Math.max(0, xOffset);
+		int newRight=Math.min(r-l, xOffset+contentWidth);
+		if(newLeft!=contentLeft || newRight!=contentRight){
+			contentLeft=newLeft;
+			contentRight=newRight;
+			invalidateOutline();
+		}
+
 		for(int i=0;i<getChildCount();i++){
 			View child=getChildAt(i);
 			LayoutParams lp=(LayoutParams) child.getLayoutParams();
@@ -100,6 +110,14 @@ public class MediaGridLayout extends ViewGroup{
 			int rowSpan=Math.max(1, lp.tile.rowSpan)-1;
 			child.layout(columnStarts[lp.tile.startCol]+xOffset, rowStarts[lp.tile.startRow], columnEnds[lp.tile.startCol+colSpan]+xOffset, rowEnds[lp.tile.startRow+rowSpan]);
 		}
+	}
+
+	public int getContentLeft(){
+		return contentLeft;
+	}
+
+	public int getContentRight(){
+		return contentRight;
 	}
 
 	public void setTiledLayout(PhotoLayoutHelper.TiledLayoutResult tiledLayout){

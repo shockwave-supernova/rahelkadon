@@ -20,10 +20,12 @@ import com.squareup.otto.Subscribe;
 
 import org.joinmastodon.android.E;
 import org.joinmastodon.android.GlobalUserPreferences;
+import org.joinmastodon.android.PushNotificationReceiver;
 import org.joinmastodon.android.R;
 import org.joinmastodon.android.api.requests.accounts.GetFollowRequests;
 import org.joinmastodon.android.api.requests.markers.SaveMarkers;
 import org.joinmastodon.android.api.requests.notifications.PleromaMarkNotificationsRead;
+import org.joinmastodon.android.api.session.AccountSession;
 import org.joinmastodon.android.api.session.AccountSessionManager;
 import org.joinmastodon.android.events.FollowRequestHandledEvent;
 import org.joinmastodon.android.model.Account;
@@ -93,6 +95,54 @@ public class NotificationsFragment extends MastodonToolbarFragment implements Sc
 	}
 
 	@Override
+	public void onHiddenChanged(boolean hidden){
+		super.onHiddenChanged(hidden);
+		if(hidden){
+			if(allNotificationsFragment!=null)
+				allNotificationsFragment.resetUnreadBackground();
+			if(mentionsFragment!=null)
+				mentionsFragment.resetUnreadBackground();
+		}
+	}
+
+	boolean isTabVisibleToUser(){
+		if(getActivity()==null || !isResumed())
+			return false;
+		if(getParentFragment() instanceof HomeFragment hf)
+			return hf.isNotificationsTabActive();
+		return !isHidden();
+	}
+
+	void clearBadgeAndTray(){
+		if(getParentFragment() instanceof HomeFragment hf){
+			hf.clearNotificationsBadgeAndTray();
+		}else if(getActivity()!=null){
+			PushNotificationReceiver.clearNotificationsForAccount(getActivity(), accountID);
+		}
+	}
+
+	public void onTabActive(boolean forceRefresh){
+		unreadMarker=realUnreadMarker=AccountSessionManager.get(accountID).getLastKnownNotificationsMarker();
+		clearBadgeAndTray();
+		refreshFollowRequestsBadge();
+		markAsRead();
+		if(allNotificationsFragment!=null){
+			if(forceRefresh)
+				allNotificationsFragment.refreshFromNetwork();
+			else if(!allNotificationsFragment.loaded && !allNotificationsFragment.dataLoading)
+				allNotificationsFragment.loadData();
+		}
+	}
+
+	void onNotificationsLoaded(boolean onlyMentions){
+		updateMarkAllReadButton();
+		if(!onlyMentions && isTabVisibleToUser()){
+			markAsRead();
+			clearBadgeAndTray();
+		}
+	}
+
+	@Override
 	public void onCreateOptionsMenu(Menu menu, MenuInflater inflater){
 		inflater.inflate(R.menu.notifications, menu);
 		menu.findItem(R.id.clear_notifications).setVisible(GlobalUserPreferences.enableDeleteNotifications);
@@ -118,6 +168,7 @@ public class NotificationsFragment extends MastodonToolbarFragment implements Sc
 			return true;
 		} else if (item.getItemId() == R.id.mark_all_read) {
 			markAsRead();
+			clearBadgeAndTray();
 			if (getCurrentFragment() instanceof NotificationsListFragment nlf) {
 				nlf.resetUnreadBackground();
 			}
@@ -177,20 +228,29 @@ public class NotificationsFragment extends MastodonToolbarFragment implements Sc
 	}
 
 	void markAsRead(){
-		if(allNotificationsFragment.getData().isEmpty()) return;
+		if(allNotificationsFragment==null || allNotificationsFragment.getData().isEmpty()) return;
 		String id=allNotificationsFragment.getData().get(0).id;
-		if(ObjectIdComparator.INSTANCE.compare(id, realUnreadMarker)>0){
+		AccountSession session=AccountSessionManager.get(accountID);
+		String lastKnown=session.getLastKnownNotificationsMarker();
+		String currentMarker=ObjectIdComparator.INSTANCE.compare(realUnreadMarker, lastKnown)>=0
+				? realUnreadMarker
+				: lastKnown;
+		if(ObjectIdComparator.INSTANCE.compare(id, currentMarker)>0){
 			new SaveMarkers(null, id).exec(accountID);
 			if (allNotificationsFragment.isInstanceAkkoma()) {
 				new PleromaMarkNotificationsRead(id).exec(accountID);
 			}
-			AccountSessionManager.get(accountID).setNotificationsMarker(id, true);
+			session.setNotificationsMarker(id, true);
 			realUnreadMarker=id;
+			updateMarkAllReadButton();
+		}else if(currentMarker!=null){
+			realUnreadMarker=currentMarker;
 			updateMarkAllReadButton();
 		}
 	}
 
 	public void updateMarkAllReadButton(){
+		if(markAllReadItem==null || allNotificationsFragment==null) return;
 		markAllReadItem.setVisible(!allNotificationsFragment.getData().isEmpty() && realUnreadMarker!=null && !realUnreadMarker.equals(allNotificationsFragment.getData().get(0).id));
 	}
 

@@ -42,7 +42,7 @@ public class AccountSearchFragment extends BaseAccountListFragment{
 		super.onViewCreated(view, savedInstanceState);
 
 		view.setBackgroundResource(R.drawable.bg_m3_surface3);
-		int color=UiUtils.alphaBlendThemeColors(getActivity(), R.attr.colorM3Surface, R.attr.colorM3Primary, 0.11f);
+		int color=UiUtils.getElevatedSurfaceColor(getActivity(), 0.11f);
 		setStatusBarColor(color);
 		setNavigationBarColor(color);
 	}

@@ -83,7 +83,13 @@ public class PreviewlessMediaGridStatusDisplayItem extends StatusDisplayItem{
 
 		@Override
 		public void onBind(PreviewlessMediaGridStatusDisplayItem item){
-			wrapper.setPadding(0, 0, 0, 0);
+			if(item.inset){
+				int hPad=V.dp(16);
+				int bPad=isLastDisplayItemForStatus() ? V.dp(16) : V.dp(8);
+				wrapper.setPadding(hPad, 0, hPad, bPad);
+			}else{
+				wrapper.setPadding(0, 0, 0, 0);
+			}
 
 			for(PreviewlessMediaAttachmentViewController c:controllers){
 				item.viewPool.reuse(c.type, c);
@@ -129,9 +135,10 @@ public class PreviewlessMediaGridStatusDisplayItem extends StatusDisplayItem{
 				i++;
 			}
 
-			boolean insetAndLast=item.inset && isLastDisplayItemForStatus();
-			wrapper.setClipToOutline(insetAndLast);
-			wrapper.setOutlineProvider(insetAndLast ? OutlineProviders.bottomRoundedRect(12) : null);
+			wrapper.setClipToOutline(false);
+			wrapper.setOutlineProvider(null);
+			layout.setOutlineProvider(item.inset ? OutlineProviders.roundedRect(OutlineProviders.RADIUS_SMALL) : null);
+			layout.setClipToOutline(item.inset);
 		}
 
 		private void onViewClick(View v){

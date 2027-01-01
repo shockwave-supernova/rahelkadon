@@ -69,7 +69,7 @@ public class NonMutualPreReplySheet extends PreReplySheet{
 			CharSequence strippedBio=HtmlParser.parseCustomEmoji(HtmlParser.stripAndRemoveInvisibleSpans(account.note), account.emojis);
 			TextView bioShort=new TextView(context);
 			bioShort.setTextAppearance(R.style.m3_body_medium);
-			bioShort.setTextColor(UiUtils.getThemeColor(context, R.attr.colorM3Secondary));
+			bioShort.setTextColor(UiUtils.getThemeColor(context, R.attr.colorM3OnSurfaceVariant));
 			bioShort.setMaxLines(2);
 			bioShort.setEllipsize(TextUtils.TruncateAt.END);
 			bioShort.setText(strippedBio);
@@ -77,7 +77,7 @@ public class NonMutualPreReplySheet extends PreReplySheet{
 
 			TextView bioFull=new TextView(context);
 			bioFull.setTextAppearance(R.style.m3_body_medium);
-			bioFull.setTextColor(UiUtils.getThemeColor(context, R.attr.colorM3Secondary));
+			bioFull.setTextColor(UiUtils.getThemeColor(context, R.attr.colorM3OnSurfaceVariant));
 			bioFull.setText(strippedBio);
 			bioFull.setVisibility(View.GONE);
 			nameAndFields.addView(bioFull, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -97,7 +97,7 @@ public class NonMutualPreReplySheet extends PreReplySheet{
 		}else{
 			TextView username=new TextView(context);
 			username.setTextAppearance(R.style.m3_body_medium);
-			username.setTextColor(UiUtils.getThemeColor(context, R.attr.colorM3Secondary));
+			username.setTextColor(UiUtils.getThemeColor(context, R.attr.colorM3OnSurfaceVariant));
 			username.setSingleLine();
 			username.setEllipsize(TextUtils.TruncateAt.END);
 			username.setText(account.getDisplayUsername());

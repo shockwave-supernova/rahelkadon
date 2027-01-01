@@ -1082,7 +1082,9 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 	@Override
 	protected void updateToolbar(){
 		super.updateToolbar();
-		int color=UiUtils.alphaBlendThemeColors(getActivity(), R.attr.colorM3Background, R.attr.colorM3Primary, 0.11f);
+		int color=UiUtils.isFullTheme()
+				? UiUtils.getThemeColor(getActivity(), R.attr.colorSurfaceCard)
+				: UiUtils.alphaBlendThemeColors(getActivity(), R.attr.colorM3Background, R.attr.colorM3Primary, 0.11f);
 		getToolbar().setBackgroundColor(color);
 		setStatusBarColor(color);
 		bottomBar.setBackgroundColor(color);
@@ -1090,7 +1092,9 @@ public class ComposeFragment extends MastodonToolbarFragment implements OnBackPr
 	}
 
 	private void updateNavigationBarColor(boolean emojiKeyboardVisible){
-		int color=UiUtils.alphaBlendThemeColors(getActivity(), R.attr.colorM3Background, R.attr.colorM3Primary, emojiKeyboardVisible ? 0.08f : 0.11f);
+		int color=UiUtils.isFullTheme()
+				? UiUtils.getThemeColor(getActivity(), emojiKeyboardVisible ? R.attr.colorSurfaceElevated : R.attr.colorSurfaceCard)
+				: UiUtils.alphaBlendThemeColors(getActivity(), R.attr.colorM3Background, R.attr.colorM3Primary, emojiKeyboardVisible ? 0.08f : 0.11f);
 		setNavigationBarColor(color);
 	}
 

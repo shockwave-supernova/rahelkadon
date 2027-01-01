@@ -24,7 +24,8 @@ public class FrameLayoutThatOnlyMeasuresFirstChild extends FrameLayout{
 			return;
 		View child0=getChildAt(0);
 		measureChild(child0, widthMeasureSpec, heightMeasureSpec);
+		int hpad=getPaddingLeft()+getPaddingRight();
 		int vpad=getPaddingTop()+getPaddingBottom();
-		super.onMeasure(child0.getMeasuredWidth() | MeasureSpec.EXACTLY, (child0.getMeasuredHeight()+vpad) | MeasureSpec.EXACTLY);
+		super.onMeasure((child0.getMeasuredWidth()+hpad) | MeasureSpec.EXACTLY, (child0.getMeasuredHeight()+vpad) | MeasureSpec.EXACTLY);
 	}
 }

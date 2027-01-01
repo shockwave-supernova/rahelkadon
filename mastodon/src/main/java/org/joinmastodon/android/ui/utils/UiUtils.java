@@ -1055,19 +1055,33 @@ public class UiUtils {
 		enableMenuIcons(context, m);
 	}
 
+	private static volatile AccountLocalPreferences.ColorPreference lastAppliedColor;
+
+	public static AccountLocalPreferences.ColorPreference getActiveColorPreference() {
+		if (lastAppliedColor != null) return lastAppliedColor;
+		AccountSession active = AccountSessionManager.getInstance().getLastActiveAccount();
+		if (active != null) return active.getLocalPreferences().getCurrentColor();
+		return GlobalUserPreferences.color != null ? GlobalUserPreferences.color : AccountLocalPreferences.ColorPreference.MATERIAL3;
+	}
+
 	public static void setUserPreferredTheme(Context context) {
 		setUserPreferredTheme(context, null);
 	}
 
 	public static void setUserPreferredTheme(Context context, @Nullable AccountSession session) {
+		AccountSession resolvedSession = session != null ? session : AccountSessionManager.getInstance().getLastActiveAccount();
+		AccountLocalPreferences prefs = resolvedSession != null ? resolvedSession.getLocalPreferences() : null;
+		AccountLocalPreferences.ColorPreference color = prefs != null
+				? prefs.getCurrentColor()
+				: (GlobalUserPreferences.color != null ? GlobalUserPreferences.color : AccountLocalPreferences.ColorPreference.MATERIAL3);
+		lastAppliedColor = color;
+
 		context.setTheme(switch(theme) {
 			case LIGHT -> R.style.Theme_Mastodon_Light;
 			case DARK -> R.style.Theme_Mastodon_Dark;
 			default -> R.style.Theme_Mastodon_AutoLightDark;
 		});
 
-		AccountLocalPreferences prefs=session!=null ? session.getLocalPreferences() : null;
-		AccountLocalPreferences.ColorPreference color=prefs!=null ? prefs.getCurrentColor() : AccountLocalPreferences.ColorPreference.MATERIAL3;
 		ColorPalette palette = ColorPalette.palettes.get(color);
 		if (palette != null) palette.apply(context, theme);
 
@@ -1081,14 +1095,34 @@ public class UiUtils {
 		return alphaBlendColors(getThemeColor(context, color1), getThemeColor(context, color2), alpha);
 	}
 
+	public static int getBottomSheetNavBarColor(Context context){
+		if(isFullTheme()) return getThemeColor(context, R.attr.colorSurfaceCard);
+		return alphaBlendColors(getThemeColor(context, R.attr.colorM3Surface), getThemeColor(context, R.attr.colorM3Primary), 0.05f);
+	}
+
+	public static int getElevatedSurfaceColor(Context context, float legacyAlpha){
+		if(isFullTheme()) return getThemeColor(context, R.attr.colorSurfaceElevated);
+		return alphaBlendThemeColors(context, R.attr.colorM3Surface, R.attr.colorM3Primary, legacyAlpha);
+	}
+
+	public static boolean isFullTheme(){
+		AccountLocalPreferences.ColorPreference color = getActiveColorPreference();
+		return color != null && color.isFullTheme();
+	}
+
 	public static boolean isTrueBlackTheme(){
+		if(isFullTheme()) return false;
 		return isDarkTheme() && trueBlackTheme;
 	}
 
-	public static boolean isDarkTheme() {
-		if (theme == AUTO)
+	public static boolean isDarkTheme(AccountLocalPreferences.ColorPreference color, GlobalUserPreferences.ThemePreference themePref) {
+		if (themePref == AUTO)
 			return (MastodonApp.context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-		return theme == DARK;
+		return themePref == DARK;
+	}
+
+	public static boolean isDarkTheme() {
+		return isDarkTheme(getActiveColorPreference(), theme);
 	}
 
 	public static Optional<Pair<String, Optional<String>>> parseFediverseHandle(String maybeFediHandle) {

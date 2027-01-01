@@ -6,6 +6,7 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.view.View;
@@ -45,6 +46,9 @@ public class ElevationOnScrollListener extends RecyclerView.OnScrollListener imp
 			if(bg instanceof LayerDrawable ld){
 				Drawable overlay=ld.findDrawableByLayerId(R.id.color_overlay);
 				if(overlay!=null){
+					if(UiUtils.isFullTheme() && overlay instanceof ColorDrawable cd){
+						cd.setColor(UiUtils.getThemeColor(v.getContext(), R.attr.colorSurfaceCard));
+					}
 					overlay.setAlpha(0);
 				}
 			}
@@ -70,7 +74,10 @@ public class ElevationOnScrollListener extends RecyclerView.OnScrollListener imp
 			if(bg instanceof LayerDrawable ld){
 				Drawable overlay=ld.findDrawableByLayerId(R.id.color_overlay);
 				if(overlay!=null){
-					overlay.setAlpha(isAtTop ? 0 : 20);
+					if(UiUtils.isFullTheme() && overlay instanceof ColorDrawable cd){
+						cd.setColor(UiUtils.getThemeColor(v.getContext(), R.attr.colorSurfaceCard));
+					}
+					overlay.setAlpha(isAtTop ? 0 : (UiUtils.isFullTheme() ? 255 : 20));
 				}
 			}
 			v.setTranslationZ(isAtTop ? 0 : V.dp(3));
@@ -106,7 +113,7 @@ public class ElevationOnScrollListener extends RecyclerView.OnScrollListener imp
 				if(v.getBackground() instanceof LayerDrawable ld){
 					Drawable overlay=ld.findDrawableByLayerId(R.id.color_overlay);
 					if(overlay!=null){
-						anims.add(ObjectAnimator.ofInt(overlay, "alpha", newAtTop ? 0 : 20));
+						anims.add(ObjectAnimator.ofInt(overlay, "alpha", newAtTop ? 0 : (UiUtils.isFullTheme() ? 255 : 20)));
 					}
 				}
 				anims.add(ObjectAnimator.ofFloat(v, View.TRANSLATION_Z, newAtTop ? 0 : V.dp(3)));
@@ -115,6 +122,8 @@ public class ElevationOnScrollListener extends RecyclerView.OnScrollListener imp
 				int color;
 				if(newAtTop){
 					color=UiUtils.getThemeColor(context, R.attr.colorM3Background);
+				}else if(UiUtils.isFullTheme()){
+					color=UiUtils.getThemeColor(context, R.attr.colorSurfaceCard);
 				}else{
 					color=UiUtils.alphaBlendColors(UiUtils.getThemeColor(context, R.attr.colorM3Background), UiUtils.getThemeColor(context, R.attr.colorM3Primary), 0.07843137f);
 				}

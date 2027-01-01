@@ -306,8 +306,10 @@ public abstract class StatusDisplayItem{
 			}
 
 			boolean hasSpoiler=!TextUtils.isEmpty(statusForContent.spoilerText);
-			if(!TextUtils.isEmpty(statusForContent.content)){
-				SpannableStringBuilder parsedText=HtmlParser.parse(statusForContent.content, statusForContent.emojis, statusForContent.mentions, statusForContent.tags, accountID, fragment.getContext());
+			SpannableStringBuilder parsedText=!TextUtils.isEmpty(statusForContent.content)
+					? HtmlParser.parse(statusForContent.content, statusForContent.emojis, statusForContent.mentions, statusForContent.tags, accountID, fragment.getContext())
+					: null;
+			if(parsedText!=null && TextUtils.getTrimmedLength(parsedText)>0){
 				if(applyingFilter!=null)
 					HtmlParser.applyFilterHighlights(fragment.getActivity(), parsedText, status.filtered);
 				TextStatusDisplayItem text=new TextStatusDisplayItem(parentID, parsedText, fragment, statusForContent, (flags&FLAG_NO_TRANSLATE)!=0);
@@ -392,17 +394,18 @@ public abstract class StatusDisplayItem{
 			}
 			boolean inset=(flags&FLAG_INSET)!=0;
 			boolean isForQuote=(flags&FLAG_IS_FOR_QUOTE)!=0;
+			DummyStatusDisplayItem trailingSpacer=null;
 
 			if((inset || footer==null) && (flags&FLAG_CHECKABLE)==0 && !isForQuote){
-				items.add(new DummyStatusDisplayItem(parentID, fragment));
-
+				trailingSpacer=new DummyStatusDisplayItem(parentID, fragment);
+				items.add(trailingSpacer);
 			}
 			GapStatusDisplayItem gap=null;
 			if((flags&FLAG_NO_FOOTER)==0 && status.hasGapAfter!=null && !(fragment instanceof ThreadFragment))
 				items.add(gap=new GapStatusDisplayItem(parentID, fragment, status));
 			int i=1;
 			for(StatusDisplayItem item : items){
-				if(inset)
+				if(inset && item!=trailingSpacer)
 					item.inset=true;
 				if(isForQuote){
 					item.status=statusForContent;
@@ -422,15 +425,21 @@ public abstract class StatusDisplayItem{
 				}
 			}
 
-			List<StatusDisplayItem> nonGapItems=gap!=null ? items.subList(0, items.size()-1) : items;
+			int nonGapEnd=items.size();
+			if(gap!=null) nonGapEnd--;
+			if(trailingSpacer!=null && applyingFilter!=null && gap==null) nonGapEnd--;
+			List<StatusDisplayItem> nonGapItems=nonGapEnd<items.size() ? new ArrayList<>(items.subList(0, nonGapEnd)) : items;
 			WarningFilteredStatusDisplayItem warning=applyingFilter==null ? null :
 					new WarningFilteredStatusDisplayItem(parentID, fragment, statusForContent, nonGapItems, applyingFilter);
 			if(warning!=null)
 				warning.inset=inset;
-			return applyingFilter==null ? items : new ArrayList<>(gap!=null
-					? List.of(warning, gap)
-					: Collections.singletonList(warning)
-			);
+			if(applyingFilter==null)
+				return items;
+			if(gap!=null)
+				return new ArrayList<>(List.of(warning, gap));
+			if(trailingSpacer!=null)
+				return new ArrayList<>(List.of(warning, trailingSpacer));
+			return new ArrayList<>(Collections.singletonList(warning));
 		} catch(Exception e) {
 			Log.e("StatusDisplayItem", "buildItems: failed to build StatusDisplayItem " + e);
 			return new ArrayList<>(Collections.singletonList(new ErrorStatusDisplayItem(parentID, statusForContent, fragment, e)));

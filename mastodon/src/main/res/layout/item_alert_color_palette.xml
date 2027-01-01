@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<org.joinmastodon.android.ui.views.CheckableLinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:orientation="horizontal"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:minHeight="52dp"
+	android:paddingHorizontal="16dp"
+	android:paddingVertical="10dp"
+	android:gravity="center_vertical">
+
+	<View
+		android:id="@+id/radiobutton"
+		android:layout_width="32dp"
+		android:layout_height="32dp"
+		android:layout_gravity="center_vertical"
+		android:background="?android:attr/listChoiceIndicatorSingle"
+		android:duplicateParentState="true"/>
+
+	<TextView
+		android:id="@+id/text"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1"
+		android:layout_marginStart="12dp"
+		android:layout_marginEnd="12dp"
+		android:minHeight="24dp"
+		android:gravity="center_vertical|start"
+		android:textAppearance="@style/m3_body_large"
+		android:textSize="16sp"
+		android:textColor="?colorM3OnSurface"
+		android:textAlignment="viewStart"
+		android:maxLines="2"
+		android:ellipsize="end"
+		tools:text="Gruvbox Dark"/>
+
+	<org.joinmastodon.android.ui.views.ThemeSwatchView
+		android:id="@+id/swatch"
+		android:layout_width="54dp"
+		android:layout_height="24dp"
+		android:layout_gravity="center_vertical"
+		android:importantForAccessibility="no"/>
+
+</org.joinmastodon.android.ui.views.CheckableLinearLayout>

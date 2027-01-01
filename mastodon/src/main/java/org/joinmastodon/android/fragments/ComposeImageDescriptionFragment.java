@@ -59,9 +59,11 @@ public class ComposeImageDescriptionFragment extends MastodonToolbarFragment imp
 		super.onAttach(activity);
 		accountID=getArguments().getString("account");
 		attachmentID=getArguments().getString("attachment");
+		org.joinmastodon.android.api.session.AccountLocalPreferences.ColorPreference currentColor=AccountSessionManager.get(accountID).getLocalPreferences().getCurrentColor();
 		themeWrapper=new ContextThemeWrapper(activity, R.style.Theme_Mastodon_Dark);
-		ColorPalette.palettes.get(AccountSessionManager.get(accountID).getLocalPreferences().getCurrentColor())
-				.apply(themeWrapper, GlobalUserPreferences.ThemePreference.DARK);
+		ColorPalette palette=ColorPalette.palettes.get(currentColor);
+		if(palette!=null)
+			palette.apply(themeWrapper, GlobalUserPreferences.ThemePreference.DARK);
 		setTitle(R.string.add_alt_text);
 	}
 

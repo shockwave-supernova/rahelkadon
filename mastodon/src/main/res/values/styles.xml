@@ -45,6 +45,8 @@
 		<item name="android:textColor">?colorM3OnSurface</item>
 		<item name="android:textColorPrimary">?colorM3OnSurface</item>
 		<item name="android:textColorSecondary">?colorM3OnSurfaceVariant</item>
+		<item name="android:textColorHint">?colorTextMuted</item>
+		<item name="android:textColorLink">?colorLink</item>
 		<item name="android:actionOverflowButtonStyle">@style/Widget.Mastodon.ActionButton.Overflow</item>
 		<item name="appkitEmptyTextAppearance">@style/empty_text</item>
 	</style>
@@ -90,6 +92,8 @@
 		<item name="android:textColor">?colorM3OnSurface</item>
 		<item name="android:textColorPrimary">?colorM3OnSurface</item>
 		<item name="android:textColorSecondary">?colorM3OnSurfaceVariant</item>
+		<item name="android:textColorHint">?colorTextMuted</item>
+		<item name="android:textColorLink">?colorLink</item>
 		<item name="android:actionOverflowButtonStyle">@style/Widget.Mastodon.ActionButton.Overflow</item>
 		<item name="appkitEmptyTextAppearance">@style/empty_text</item>
 	</style>
@@ -150,6 +154,8 @@
 		<item name="android:colorBackground">?colorM3OnSurfaceVariant</item>
 		<item name="android:textColorPrimary">?colorM3OnSurface</item>
 		<item name="android:textColorSecondary">?colorM3OnSurfaceVariant</item>
+		<item name="android:textColorHint">?colorTextMuted</item>
+		<item name="android:textColorLink">?colorLink</item>
 		<item name="android:textColorAlertDialogListItem">?colorM3OnSurface</item>
 	</style>
 
@@ -164,6 +170,8 @@
 		<item name="android:colorBackground">?colorM3OnSurfaceVariant</item>
 		<item name="android:textColorPrimary">?colorM3OnSurface</item>
 		<item name="android:textColorSecondary">?colorM3OnSurfaceVariant</item>
+		<item name="android:textColorHint">?colorTextMuted</item>
+		<item name="android:textColorLink">?colorLink</item>
 		<item name="android:textColorAlertDialogListItem">?colorM3OnSurface</item>
 	</style>
 
@@ -285,7 +293,7 @@
 		<item name="android:paddingTop">8dp</item>
 		<item name="android:paddingBottom">8dp</item>
 		<item name="android:minHeight">48dp</item>
-		<item name="android:textColorHint">?colorM3OnSurfaceVariant</item>
+		<item name="android:textColorHint">?colorTextMuted</item>
 		<item name="android:textColor">?colorM3OnSurface</item>
 	</style>
 

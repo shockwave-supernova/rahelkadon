@@ -822,7 +822,14 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 
 	@Override
 	public boolean isItemEnabled(String id){
-		return !id.equals(mainStatus.id) || !mainStatus.filterRevealed;
+		return mainStatus==null || mainStatus.id==null || !mainStatus.id.equals(id);
+	}
+
+	@Override
+	public void onItemClick(String id){
+		if(mainStatus!=null && mainStatus.id!=null && mainStatus.id.equals(id))
+			return;
+		super.onItemClick(id);
 	}
 
 	@Override

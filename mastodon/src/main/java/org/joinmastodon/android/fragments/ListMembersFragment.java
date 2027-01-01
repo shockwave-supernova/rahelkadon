@@ -116,7 +116,7 @@ public class ListMembersFragment extends PaginatedAccountListFragment{
 	@Override
 	public boolean wantsLightStatusBar(){
 		if(actionMode!=null)
-			return UiUtils.isDarkTheme();
+			return !UiUtils.isDarkTheme();
 		return super.wantsLightStatusBar();
 	}
 

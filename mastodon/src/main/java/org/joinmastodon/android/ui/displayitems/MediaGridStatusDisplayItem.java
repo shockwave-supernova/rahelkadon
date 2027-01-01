@@ -7,6 +7,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.app.Activity;
+import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -16,6 +17,7 @@ import android.util.Pair;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.ViewPropertyAnimator;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
@@ -122,6 +124,18 @@ public class MediaGridStatusDisplayItem extends StatusDisplayItem{
 
 		private int altTextIndex=-1;
 		private Animator altTextAnimator;
+		private final ViewOutlineProvider insetMediaOutlineProvider=new ViewOutlineProvider(){
+			@Override
+			public void getOutline(View view, Outline outline){
+				int left=layout.getContentLeft();
+				int right=layout.getContentRight();
+				if(right<=left){
+					left=0;
+					right=view.getWidth();
+				}
+				outline.setRoundRect(left, 0, right, view.getHeight(), V.dp(OutlineProviders.RADIUS_SMALL));
+			}
+		};
 
 		public Holder(Activity activity, ViewGroup parent){
 			super(new FrameLayoutThatOnlyMeasuresFirstChild(activity));
@@ -157,7 +171,13 @@ public class MediaGridStatusDisplayItem extends StatusDisplayItem{
 
 		@Override
 		public void onBind(MediaGridStatusDisplayItem item){
-			wrapper.setPadding(0, 0, 0, 0);
+			if(item.inset){
+				int hPad=V.dp(16);
+				int bPad=isLastDisplayItemForStatus() ? V.dp(16) : V.dp(8);
+				wrapper.setPadding(hPad, 0, hPad, bPad);
+			}else{
+				wrapper.setPadding(0, 0, 0, 0);
+			}
 
 			if(altTextAnimator!=null)
 				altTextAnimator.cancel();
@@ -233,9 +253,14 @@ public class MediaGridStatusDisplayItem extends StatusDisplayItem{
 			else
 				sensitiveText.setText(R.string.sensitive_content_explain);
 
-			boolean insetAndLast=item.inset && isLastDisplayItemForStatus();
-			wrapper.setClipToOutline(insetAndLast);
-			wrapper.setOutlineProvider(insetAndLast ? OutlineProviders.bottomRoundedRect(12) : null);
+			wrapper.setClipToOutline(false);
+			wrapper.setOutlineProvider(null);
+			layout.setOutlineProvider(item.inset ? insetMediaOutlineProvider : null);
+			layout.setClipToOutline(item.inset);
+			if(item.inset)
+				layout.invalidateOutline();
+			sensitiveOverlay.setOutlineProvider(item.inset ? OutlineProviders.roundedRect(OutlineProviders.RADIUS_SMALL) : null);
+			sensitiveOverlay.setClipToOutline(item.inset);
 		}
 
 		@Override
@@ -408,6 +433,8 @@ public class MediaGridStatusDisplayItem extends StatusDisplayItem{
 		public void setClipChildren(boolean clip){
 			layout.setClipChildren(clip);
 			wrapper.setClipChildren(clip);
+			if(item!=null && item.inset)
+				layout.setClipToOutline(clip);
 		}
 
 		private void updateBlurhashInSensitiveOverlay(){

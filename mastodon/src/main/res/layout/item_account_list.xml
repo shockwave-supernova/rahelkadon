@@ -46,7 +46,7 @@
 			android:ellipsize="end"
 			android:gravity="center_vertical|start"
 			android:textAppearance="@style/m3_body_medium"
-			android:textColor="?colorM3Secondary"
+			android:textColor="?colorM3OnSurfaceVariant"
 			android:textAlignment="viewStart"
 			tools:text="\@user@server"/>
 
@@ -59,7 +59,7 @@
 			android:visibility="gone"
 			android:importantForAccessibility="no"
 			android:contentDescription="@string/sk_icon_bot"
-			android:tint="?colorM3Secondary"
+			android:tint="?colorM3OnSurfaceVariant"
 			android:src="@drawable/ic_fluent_bot_16_filled" />
 
 	</org.joinmastodon.android.ui.views.HeaderSubtitleLinearLayout>
@@ -94,7 +94,7 @@
 			android:singleLine="true"
 			android:gravity="center_vertical"
 			android:textAppearance="@style/m3_body_medium"
-			android:textColor="?colorM3Secondary"
+			android:textColor="?colorM3OnSurfaceVariant"
 			tools:text="123 followers"/>
 
 	</LinearLayout>

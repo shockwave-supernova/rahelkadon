@@ -85,6 +85,19 @@
 		<item name="colorWhite">#FFF</item>
 		<item name="colorSensitiveOverlay">#a6ffffff</item>
 		<item name="toolbarActionButtonStyle">@style/Widget.Mastodon.M3.Button.ToolbarAction</item>
+		<item name="colorLink">?colorM3Primary</item>
+		<item name="colorTextMuted">?colorM3OnSurfaceVariant</item>
+		<item name="colorSurfaceCard">?colorM3Surface</item>
+		<item name="colorSurfaceElevated">?colorM3Surface</item>
+		<item name="colorSurfaceElevationTint1">@color/m3_primary_alpha5</item>
+		<item name="colorSurfaceElevationTint2">@color/m3_primary_alpha8</item>
+		<item name="colorSurfaceElevationTint3">@color/m3_primary_alpha11</item>
+		<item name="colorSearchFieldBackground">@color/m3_primary_alpha11</item>
+		<item name="colorPopupOverlayAlpha">#14000000</item>
+		<item name="colorFabOverlayAlpha">#1C000000</item>
+		<item name="colorFabBackground">?colorSurfaceElevated</item>
+		<item name="colorFabIcon">?colorM3Primary</item>
+		<item name="isFullTheme">false</item>
 
 		<item name="colorSecondary25">?colorPrimary25</item>
 		<item name="colorSecondary50">?colorPrimary50</item>
@@ -522,50 +535,687 @@
 		<item name="colorNeutral900">@color/red_neutral_900</item>
 	</style>
 
-	<style name="ColorPalette.Nord">
-		<item name="colorPrimary25">@color/nord_primary_25</item>
-		<item name="colorPrimary50">@color/nord_primary_50</item>
-		<item name="colorPrimary100">@color/nord_primary_100</item>
-		<item name="colorPrimary200">@color/nord_primary_200</item>
-		<item name="colorPrimary300">@color/nord_primary_300</item>
-		<item name="colorPrimary400">@color/nord_primary_400</item>
-		<item name="colorPrimary500">@color/nord_primary_500</item>
-		<item name="colorPrimary600">@color/nord_primary_600</item>
-		<item name="colorPrimary700">@color/nord_primary_700</item>
-		<item name="colorPrimary800">@color/nord_primary_800</item>
-		<item name="colorPrimary900">@color/nord_primary_900</item>
+	<style name="ColorPalette.FullTheme.Dark" parent="ColorPalette.Dark">
+		<item name="isFullTheme">true</item>
+		<item name="colorSurfaceElevationTint1">@android:color/transparent</item>
+		<item name="colorSurfaceElevationTint2">@android:color/transparent</item>
+		<item name="colorSurfaceElevationTint3">@android:color/transparent</item>
+		<item name="colorTabBarAlpha">#00000000</item>
+		<item name="colorFilledCardAlpha">#00000000</item>
+		<item name="colorPopupOverlayAlpha">#00000000</item>
+		<item name="colorFabOverlayAlpha">#00000000</item>
+		<item name="colorFabBackground">?colorM3PrimaryContainer</item>
+		<item name="colorFabIcon">?colorM3OnPrimaryContainer</item>
+		<item name="toolbarActionButtonStyle">@style/Widget.Mastodon.M3.Button.ToolbarAction</item>
+		<item name="android:windowLightStatusBar">false</item>
+		<item name="android:windowLightNavigationBar" xmlns:tools="http://schemas.android.com/tools" tools:ignore="NewApi">false</item>
+		<item name="android:windowBackground">?colorM3Background</item>
+		<item name="android:statusBarColor">?colorM3Background</item>
+		<item name="android:navigationBarColor">?colorM3Background</item>
+		<item name="android:colorBackground">?colorSurfaceCard</item>
+		<item name="colorProfileHeaderBackground">?colorSurfaceCard</item>
+		<item name="colorWhite">?colorSurfaceCard</item>
+		<item name="colorM3DarkOnSurface">#F2F2F7</item>
+		<item name="colorSensitiveOverlay">#B3000000</item>
+		<item name="colorM3DisabledBackground">#1FE3E3E3</item>
+	</style>
 
-		<item name="colorBookmark">@color/nord_bookmark_selected</item>
-		<item name="colorFavorite">@color/nord_favorite</item>
-		<item name="colorLike">@color/nord_like</item>
+	<style name="ColorPalette.FullTheme.Light" parent="ColorPalette">
+		<item name="isFullTheme">true</item>
+		<item name="colorSurfaceElevationTint1">@android:color/transparent</item>
+		<item name="colorSurfaceElevationTint2">@android:color/transparent</item>
+		<item name="colorSurfaceElevationTint3">@android:color/transparent</item>
+		<item name="colorTabBarAlpha">#00000000</item>
+		<item name="colorFilledCardAlpha">#00000000</item>
+		<item name="colorPopupOverlayAlpha">#00000000</item>
+		<item name="colorFabOverlayAlpha">#00000000</item>
+		<item name="colorFabBackground">?colorM3PrimaryContainer</item>
+		<item name="colorFabIcon">?colorM3OnPrimaryContainer</item>
+		<item name="toolbarActionButtonStyle">@style/Widget.Mastodon.M3.Button.ToolbarAction</item>
+		<item name="android:windowLightStatusBar">true</item>
+		<item name="android:windowLightNavigationBar" xmlns:tools="http://schemas.android.com/tools" tools:ignore="NewApi">true</item>
+		<item name="android:windowBackground">?colorM3Background</item>
+		<item name="android:statusBarColor">?colorM3Background</item>
+		<item name="android:navigationBarColor">?colorM3Background</item>
+		<item name="android:colorBackground">?colorSurfaceCard</item>
+		<item name="colorProfileHeaderBackground">?colorSurfaceCard</item>
+		<item name="colorWhite">?colorSurfaceCard</item>
+		<item name="colorM3DarkOnSurface">#F2F2F7</item>
+		<item name="colorSensitiveOverlay">#B3FFFFFF</item>
+		<item name="colorM3DisabledBackground">#1F1F1F1F</item>
+	</style>
 
-		<item name="colorGray900">@color/nord_gray_900</item>
+	<style name="ColorPalette.Nord" parent="ColorPalette.FullTheme.Dark">
+		<item name="colorM3Background">@color/nord_theme_bg</item>
+		<item name="colorM3Surface">@color/nord_theme_bg</item>
+		<item name="colorSurfaceCard">@color/nord_theme_surface</item>
+		<item name="colorM3SurfaceVariant">@color/nord_theme_surface</item>
+		<item name="colorSurfaceElevated">@color/nord_theme_elevated</item>
+		<item name="colorSearchFieldBackground">@color/nord_theme_elevated</item>
+		<item name="colorM3Outline">@color/nord_theme_divider</item>
+		<item name="colorM3OutlineVariant">@color/nord_theme_divider</item>
 
-		<item name="colorGray800">@color/nord_gray_800</item>
-		<item name="colorGray700">@color/nord_gray_700</item>
-		<item name="colorGray600">@color/nord_gray_600</item>
-		<item name="colorGray500">@color/nord_gray_500</item>
+		<item name="colorM3OnBackground">@color/nord_theme_text_primary</item>
+		<item name="colorM3OnSurface">@color/nord_theme_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/nord_theme_text_secondary</item>
+		<item name="colorTextMuted">@color/nord_theme_text_secondary</item>
 
-		<item name="colorGray400">@color/nord_gray_400</item>
-		<item name="colorGray300">@color/nord_gray_300</item>
-		<item name="colorGray200">@color/nord_gray_200</item>
-		<item name="colorGray100">@color/nord_gray_100</item>
-		<item name="colorGray50t">@color/nord_gray_50t</item>
-		<item name="colorGray50">@color/nord_gray_50</item>
-		<item name="colorGray25">@color/nord_gray_25</item>
+		<item name="colorM3Primary">@color/nord_theme_primary</item>
+		<item name="colorM3OnPrimary">@color/nord_theme_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/nord_theme_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/nord_theme_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/nord_theme_on_container</item>
 
-		<item name="colorNeutral900">@color/nord_gray_900</item>
-		<item name="colorNeutral800">@color/nord_gray_800</item>
-		<item name="colorNeutral700">@color/nord_gray_700</item>
-		<item name="colorNeutral600">@color/nord_gray_500</item>
-		<item name="colorNeutral500">@color/nord_gray_500</item>
-		<item name="colorNeutral400">@color/nord_gray_400</item>
-		<item name="colorNeutral300">@color/nord_gray_300</item>
-		<item name="colorNeutral200">@color/nord_gray_200</item>
-		<item name="colorNeutral100">@color/nord_gray_100</item>
-		<item name="colorNeutral50t">@color/nord_gray_50t</item>
-		<item name="colorNeutral50">@color/nord_gray_50</item>
-		<item name="colorNeutral25">@color/nord_gray_25</item>
+		<item name="colorM3Secondary">@color/nord_theme_secondary</item>
+		<item name="colorM3OnSecondary">@color/nord_theme_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/nord_theme_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/nord_theme_on_container</item>
+
+		<item name="colorM3Tertiary">@color/nord_theme_link</item>
+		<item name="colorM3OnTertiary">@color/nord_theme_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/nord_theme_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/nord_theme_on_container</item>
+		<item name="colorLink">@color/nord_theme_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/nord_theme_text_primary</item>
+		<item name="colorM3OnSurfaceInverse">@color/nord_theme_bg</item>
+		<item name="colorM3PrimaryInverse">@color/nord_theme_primary_inverse</item>
+
+		<item name="colorM3Error">@color/nord_theme_error</item>
+		<item name="colorM3OnError">@color/nord_theme_text_primary</item>
+		<item name="colorM3ErrorContainer">@color/nord_theme_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/nord_theme_on_error_container</item>
+		<item name="colorM3Success">@color/nord_theme_success</item>
+
+		<item name="colorBoost">@color/nord_theme_primary</item>
+		<item name="colorFavorite">@color/nord_theme_favorite</item>
+		<item name="colorLike">@color/nord_theme_error</item>
+		<item name="colorBookmark">@color/nord_theme_success</item>
+		<item name="colorPoll">@color/nord_theme_link</item>
+
+		<item name="colorPrimary200">@color/nord_theme_primary</item>
+		<item name="colorPrimary600">@color/nord_theme_primary</item>
+		<item name="colorGray900">@color/nord_theme_bg</item>
+	</style>
+
+	<style name="ColorPalette.GruvboxDark" parent="ColorPalette.FullTheme.Dark">
+		<item name="colorM3Background">@color/gruvbox_dark_bg</item>
+		<item name="colorM3Surface">@color/gruvbox_dark_bg</item>
+		<item name="colorSurfaceCard">@color/gruvbox_dark_surface</item>
+		<item name="colorM3SurfaceVariant">@color/gruvbox_dark_surface</item>
+		<item name="colorSurfaceElevated">@color/gruvbox_dark_elevated</item>
+		<item name="colorSearchFieldBackground">@color/gruvbox_dark_elevated</item>
+		<item name="colorM3Outline">@color/gruvbox_dark_divider</item>
+		<item name="colorM3OutlineVariant">@color/gruvbox_dark_divider</item>
+
+		<item name="colorM3OnBackground">@color/gruvbox_dark_text_primary</item>
+		<item name="colorM3OnSurface">@color/gruvbox_dark_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/gruvbox_dark_text_secondary</item>
+		<item name="colorTextMuted">@color/gruvbox_dark_text_secondary</item>
+
+		<item name="colorM3Primary">@color/gruvbox_dark_primary</item>
+		<item name="colorM3OnPrimary">@color/gruvbox_dark_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/gruvbox_dark_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/gruvbox_dark_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/gruvbox_dark_on_container</item>
+
+		<item name="colorM3Secondary">@color/gruvbox_dark_secondary</item>
+		<item name="colorM3OnSecondary">@color/gruvbox_dark_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/gruvbox_dark_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/gruvbox_dark_on_container</item>
+
+		<item name="colorM3Tertiary">@color/gruvbox_dark_link</item>
+		<item name="colorM3OnTertiary">@color/gruvbox_dark_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/gruvbox_dark_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/gruvbox_dark_on_container</item>
+		<item name="colorLink">@color/gruvbox_dark_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/gruvbox_dark_text_primary</item>
+		<item name="colorM3OnSurfaceInverse">@color/gruvbox_dark_bg</item>
+		<item name="colorM3PrimaryInverse">@color/gruvbox_dark_primary_inverse</item>
+
+		<item name="colorM3Error">@color/gruvbox_dark_error</item>
+		<item name="colorM3OnError">@color/gruvbox_dark_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/gruvbox_dark_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/gruvbox_dark_on_error_container</item>
+		<item name="colorM3Success">@color/gruvbox_dark_success</item>
+
+		<item name="colorBoost">@color/gruvbox_dark_primary</item>
+		<item name="colorFavorite">@color/gruvbox_dark_secondary</item>
+		<item name="colorLike">@color/gruvbox_dark_error</item>
+		<item name="colorBookmark">@color/gruvbox_dark_bookmark</item>
+		<item name="colorPoll">@color/gruvbox_dark_link</item>
+
+		<item name="colorPrimary200">@color/gruvbox_dark_primary</item>
+		<item name="colorPrimary600">@color/gruvbox_dark_primary</item>
+		<item name="colorGray900">@color/gruvbox_dark_bg</item>
+	</style>
+
+	<style name="ColorPalette.GruvboxLight" parent="ColorPalette.FullTheme.Light">
+		<item name="colorM3Background">@color/gruvbox_light_bg</item>
+		<item name="colorM3Surface">@color/gruvbox_light_bg</item>
+		<item name="colorSurfaceCard">@color/gruvbox_light_surface</item>
+		<item name="colorM3SurfaceVariant">@color/gruvbox_light_surface</item>
+		<item name="colorSurfaceElevated">@color/gruvbox_light_elevated</item>
+		<item name="colorSearchFieldBackground">@color/gruvbox_light_elevated</item>
+		<item name="colorM3Outline">@color/gruvbox_light_divider</item>
+		<item name="colorM3OutlineVariant">@color/gruvbox_light_divider</item>
+
+		<item name="colorM3OnBackground">@color/gruvbox_light_text_primary</item>
+		<item name="colorM3OnSurface">@color/gruvbox_light_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/gruvbox_light_text_secondary</item>
+		<item name="colorTextMuted">@color/gruvbox_light_text_secondary</item>
+
+		<item name="colorM3Primary">@color/gruvbox_light_primary</item>
+		<item name="colorM3OnPrimary">@color/gruvbox_light_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/gruvbox_light_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/gruvbox_light_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/gruvbox_light_on_container</item>
+
+		<item name="colorM3Secondary">@color/gruvbox_light_secondary</item>
+		<item name="colorM3OnSecondary">@color/gruvbox_light_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/gruvbox_light_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/gruvbox_light_on_container</item>
+
+		<item name="colorM3Tertiary">@color/gruvbox_light_link</item>
+		<item name="colorM3OnTertiary">@color/gruvbox_light_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/gruvbox_light_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/gruvbox_light_on_container</item>
+		<item name="colorLink">@color/gruvbox_light_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/gruvbox_light_text_primary</item>
+		<item name="colorM3OnSurfaceInverse">@color/gruvbox_light_bg</item>
+		<item name="colorM3PrimaryInverse">@color/gruvbox_light_primary_inverse</item>
+
+		<item name="colorM3Error">@color/gruvbox_light_error</item>
+		<item name="colorM3OnError">@color/gruvbox_light_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/gruvbox_light_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/gruvbox_light_on_error_container</item>
+		<item name="colorM3Success">@color/gruvbox_light_success</item>
+
+		<item name="colorBoost">@color/gruvbox_light_primary</item>
+		<item name="colorFavorite">@color/gruvbox_light_secondary</item>
+		<item name="colorLike">@color/gruvbox_light_error</item>
+		<item name="colorBookmark">@color/gruvbox_light_bookmark</item>
+		<item name="colorPoll">@color/gruvbox_light_link</item>
+
+		<item name="colorPrimary200">@color/gruvbox_light_primary</item>
+		<item name="colorPrimary600">@color/gruvbox_light_primary</item>
+	</style>
+
+	<style name="ColorPalette.Dracula" parent="ColorPalette.FullTheme.Dark">
+		<item name="colorM3Background">@color/dracula_bg</item>
+		<item name="colorM3Surface">@color/dracula_bg</item>
+		<item name="colorSurfaceCard">@color/dracula_surface</item>
+		<item name="colorM3SurfaceVariant">@color/dracula_surface</item>
+		<item name="colorSurfaceElevated">@color/dracula_elevated</item>
+		<item name="colorSearchFieldBackground">@color/dracula_elevated</item>
+		<item name="colorM3Outline">@color/dracula_text_muted</item>
+		<item name="colorM3OutlineVariant">@color/dracula_divider</item>
+
+		<item name="colorM3OnBackground">@color/dracula_text_primary</item>
+		<item name="colorM3OnSurface">@color/dracula_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/dracula_text_secondary</item>
+		<item name="colorTextMuted">@color/dracula_text_muted</item>
+
+		<item name="colorM3Primary">@color/dracula_primary</item>
+		<item name="colorM3OnPrimary">@color/dracula_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/dracula_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/dracula_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/dracula_on_container</item>
+
+		<item name="colorM3Secondary">@color/dracula_secondary</item>
+		<item name="colorM3OnSecondary">@color/dracula_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/dracula_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/dracula_on_container</item>
+
+		<item name="colorM3Tertiary">@color/dracula_link</item>
+		<item name="colorM3OnTertiary">@color/dracula_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/dracula_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/dracula_on_container</item>
+		<item name="colorLink">@color/dracula_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/dracula_text_primary</item>
+		<item name="colorM3OnSurfaceInverse">@color/dracula_bg</item>
+		<item name="colorM3PrimaryInverse">@color/dracula_primary_inverse</item>
+
+		<item name="colorM3Error">@color/dracula_error</item>
+		<item name="colorM3OnError">@color/dracula_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/dracula_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/dracula_on_error_container</item>
+		<item name="colorM3Success">@color/dracula_success</item>
+
+		<item name="colorBoost">@color/dracula_primary</item>
+		<item name="colorFavorite">@color/dracula_favorite</item>
+		<item name="colorLike">@color/dracula_error</item>
+		<item name="colorBookmark">@color/dracula_success</item>
+		<item name="colorPoll">@color/dracula_link</item>
+
+		<item name="colorPrimary200">@color/dracula_primary</item>
+		<item name="colorPrimary600">@color/dracula_primary</item>
+		<item name="colorGray900">@color/dracula_bg</item>
+	</style>
+
+	<style name="ColorPalette.CatppuccinMocha" parent="ColorPalette.FullTheme.Dark">
+		<item name="colorM3Background">@color/catppuccin_mocha_bg</item>
+		<item name="colorM3Surface">@color/catppuccin_mocha_bg</item>
+		<item name="colorSurfaceCard">@color/catppuccin_mocha_surface</item>
+		<item name="colorM3SurfaceVariant">@color/catppuccin_mocha_surface</item>
+		<item name="colorSurfaceElevated">@color/catppuccin_mocha_elevated</item>
+		<item name="colorSearchFieldBackground">@color/catppuccin_mocha_elevated</item>
+		<item name="colorM3Outline">@color/catppuccin_mocha_divider</item>
+		<item name="colorM3OutlineVariant">@color/catppuccin_mocha_divider</item>
+
+		<item name="colorM3OnBackground">@color/catppuccin_mocha_text_primary</item>
+		<item name="colorM3OnSurface">@color/catppuccin_mocha_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/catppuccin_mocha_text_secondary</item>
+		<item name="colorTextMuted">@color/catppuccin_mocha_text_secondary</item>
+
+		<item name="colorM3Primary">@color/catppuccin_mocha_primary</item>
+		<item name="colorM3OnPrimary">@color/catppuccin_mocha_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/catppuccin_mocha_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/catppuccin_mocha_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/catppuccin_mocha_on_container</item>
+
+		<item name="colorM3Secondary">@color/catppuccin_mocha_secondary</item>
+		<item name="colorM3OnSecondary">@color/catppuccin_mocha_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/catppuccin_mocha_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/catppuccin_mocha_on_container</item>
+
+		<item name="colorM3Tertiary">@color/catppuccin_mocha_link</item>
+		<item name="colorM3OnTertiary">@color/catppuccin_mocha_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/catppuccin_mocha_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/catppuccin_mocha_on_container</item>
+		<item name="colorLink">@color/catppuccin_mocha_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/catppuccin_mocha_text_primary</item>
+		<item name="colorM3OnSurfaceInverse">@color/catppuccin_mocha_bg</item>
+		<item name="colorM3PrimaryInverse">@color/catppuccin_mocha_primary_inverse</item>
+
+		<item name="colorM3Error">@color/catppuccin_mocha_error</item>
+		<item name="colorM3OnError">@color/catppuccin_mocha_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/catppuccin_mocha_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/catppuccin_mocha_on_error_container</item>
+		<item name="colorM3Success">@color/catppuccin_mocha_success</item>
+
+		<item name="colorBoost">@color/catppuccin_mocha_primary</item>
+		<item name="colorFavorite">@color/catppuccin_mocha_favorite</item>
+		<item name="colorLike">@color/catppuccin_mocha_error</item>
+		<item name="colorBookmark">@color/catppuccin_mocha_success</item>
+		<item name="colorPoll">@color/catppuccin_mocha_link</item>
+
+		<item name="colorPrimary200">@color/catppuccin_mocha_primary</item>
+		<item name="colorPrimary600">@color/catppuccin_mocha_primary</item>
+		<item name="colorGray900">@color/catppuccin_mocha_bg</item>
+	</style>
+
+	<style name="ColorPalette.CatppuccinLatte" parent="ColorPalette.FullTheme.Light">
+		<item name="colorM3Background">@color/catppuccin_latte_bg</item>
+		<item name="colorM3Surface">@color/catppuccin_latte_bg</item>
+		<item name="colorSurfaceCard">@color/catppuccin_latte_surface</item>
+		<item name="colorM3SurfaceVariant">@color/catppuccin_latte_surface</item>
+		<item name="colorSurfaceElevated">@color/catppuccin_latte_elevated</item>
+		<item name="colorSearchFieldBackground">@color/catppuccin_latte_elevated</item>
+		<item name="colorM3Outline">@color/catppuccin_latte_divider</item>
+		<item name="colorM3OutlineVariant">@color/catppuccin_latte_divider</item>
+
+		<item name="colorM3OnBackground">@color/catppuccin_latte_text_primary</item>
+		<item name="colorM3OnSurface">@color/catppuccin_latte_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/catppuccin_latte_text_secondary</item>
+		<item name="colorTextMuted">@color/catppuccin_latte_text_secondary</item>
+
+		<item name="colorM3Primary">@color/catppuccin_latte_primary</item>
+		<item name="colorM3OnPrimary">@color/catppuccin_latte_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/catppuccin_latte_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/catppuccin_latte_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/catppuccin_latte_on_container</item>
+
+		<item name="colorM3Secondary">@color/catppuccin_latte_secondary</item>
+		<item name="colorM3OnSecondary">@color/catppuccin_latte_text_primary</item>
+		<item name="colorM3SecondaryContainer">@color/catppuccin_latte_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/catppuccin_latte_on_container</item>
+
+		<item name="colorM3Tertiary">@color/catppuccin_latte_link</item>
+		<item name="colorM3OnTertiary">@color/catppuccin_latte_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/catppuccin_latte_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/catppuccin_latte_on_container</item>
+		<item name="colorLink">@color/catppuccin_latte_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/catppuccin_latte_text_primary</item>
+		<item name="colorM3OnSurfaceInverse">@color/catppuccin_latte_bg</item>
+		<item name="colorM3PrimaryInverse">@color/catppuccin_latte_primary_inverse</item>
+
+		<item name="colorM3Error">@color/catppuccin_latte_error</item>
+		<item name="colorM3OnError">@color/catppuccin_latte_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/catppuccin_latte_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/catppuccin_latte_on_error_container</item>
+		<item name="colorM3Success">@color/catppuccin_latte_success</item>
+
+		<item name="colorBoost">@color/catppuccin_latte_primary</item>
+		<item name="colorFavorite">@color/catppuccin_latte_favorite</item>
+		<item name="colorLike">@color/catppuccin_latte_error</item>
+		<item name="colorBookmark">@color/catppuccin_latte_success</item>
+		<item name="colorPoll">@color/catppuccin_latte_link</item>
+
+		<item name="colorPrimary200">@color/catppuccin_latte_primary</item>
+		<item name="colorPrimary600">@color/catppuccin_latte_primary</item>
+	</style>
+
+	<style name="ColorPalette.SolarizedDark" parent="ColorPalette.FullTheme.Dark">
+		<item name="colorM3Background">@color/solarized_dark_bg</item>
+		<item name="colorM3Surface">@color/solarized_dark_bg</item>
+		<item name="colorSurfaceCard">@color/solarized_dark_surface</item>
+		<item name="colorM3SurfaceVariant">@color/solarized_dark_surface</item>
+		<item name="colorSurfaceElevated">@color/solarized_dark_elevated</item>
+		<item name="colorSearchFieldBackground">@color/solarized_dark_elevated</item>
+		<item name="colorM3Outline">@color/solarized_dark_divider</item>
+		<item name="colorM3OutlineVariant">@color/solarized_dark_divider</item>
+
+		<item name="colorM3OnBackground">@color/solarized_dark_text_primary</item>
+		<item name="colorM3OnSurface">@color/solarized_dark_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/solarized_dark_text_secondary</item>
+		<item name="colorTextMuted">@color/solarized_dark_text_secondary</item>
+
+		<item name="colorM3Primary">@color/solarized_dark_primary</item>
+		<item name="colorM3OnPrimary">@color/solarized_dark_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/solarized_dark_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/solarized_dark_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/solarized_dark_on_container</item>
+
+		<item name="colorM3Secondary">@color/solarized_dark_secondary</item>
+		<item name="colorM3OnSecondary">@color/solarized_dark_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/solarized_dark_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/solarized_dark_on_container</item>
+
+		<item name="colorM3Tertiary">@color/solarized_dark_link</item>
+		<item name="colorM3OnTertiary">@color/solarized_dark_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/solarized_dark_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/solarized_dark_on_container</item>
+		<item name="colorLink">@color/solarized_dark_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/solarized_dark_surface_inverse</item>
+		<item name="colorM3OnSurfaceInverse">@color/solarized_dark_bg</item>
+		<item name="colorM3PrimaryInverse">@color/solarized_dark_primary</item>
+
+		<item name="colorM3Error">@color/solarized_dark_error</item>
+		<item name="colorM3OnError">@color/solarized_dark_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/solarized_dark_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/solarized_dark_on_error_container</item>
+		<item name="colorM3Success">@color/solarized_dark_success</item>
+
+		<item name="colorBoost">@color/solarized_dark_primary</item>
+		<item name="colorFavorite">@color/solarized_dark_secondary</item>
+		<item name="colorLike">@color/solarized_dark_error</item>
+		<item name="colorBookmark">@color/solarized_dark_success</item>
+		<item name="colorPoll">@color/solarized_dark_link</item>
+
+		<item name="colorPrimary200">@color/solarized_dark_primary</item>
+		<item name="colorPrimary600">@color/solarized_dark_primary</item>
+		<item name="colorGray900">@color/solarized_dark_bg</item>
+	</style>
+
+	<style name="ColorPalette.SolarizedLight" parent="ColorPalette.FullTheme.Light">
+		<item name="colorM3Background">@color/solarized_light_bg</item>
+		<item name="colorM3Surface">@color/solarized_light_bg</item>
+		<item name="colorSurfaceCard">@color/solarized_light_surface</item>
+		<item name="colorM3SurfaceVariant">@color/solarized_light_surface</item>
+		<item name="colorSurfaceElevated">@color/solarized_light_elevated</item>
+		<item name="colorSearchFieldBackground">@color/solarized_light_elevated</item>
+		<item name="colorM3Outline">@color/solarized_light_divider</item>
+		<item name="colorM3OutlineVariant">@color/solarized_light_divider</item>
+
+		<item name="colorM3OnBackground">@color/solarized_light_text_primary</item>
+		<item name="colorM3OnSurface">@color/solarized_light_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/solarized_light_text_secondary</item>
+		<item name="colorTextMuted">@color/solarized_light_text_secondary</item>
+
+		<item name="colorM3Primary">@color/solarized_light_primary</item>
+		<item name="colorM3OnPrimary">@color/solarized_light_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/solarized_light_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/solarized_light_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/solarized_light_on_container</item>
+
+		<item name="colorM3Secondary">@color/solarized_light_secondary</item>
+		<item name="colorM3OnSecondary">@color/solarized_light_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/solarized_light_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/solarized_light_on_container</item>
+
+		<item name="colorM3Tertiary">@color/solarized_light_link</item>
+		<item name="colorM3OnTertiary">@color/solarized_light_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/solarized_light_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/solarized_light_on_container</item>
+		<item name="colorLink">@color/solarized_light_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/solarized_light_surface_inverse</item>
+		<item name="colorM3OnSurfaceInverse">@color/solarized_light_bg</item>
+		<item name="colorM3PrimaryInverse">@color/solarized_light_link</item>
+
+		<item name="colorM3Error">@color/solarized_light_error</item>
+		<item name="colorM3OnError">@color/solarized_light_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/solarized_light_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/solarized_light_on_error_container</item>
+		<item name="colorM3Success">@color/solarized_light_success</item>
+
+		<item name="colorBoost">@color/solarized_light_primary</item>
+		<item name="colorFavorite">@color/solarized_light_secondary</item>
+		<item name="colorLike">@color/solarized_light_error</item>
+		<item name="colorBookmark">@color/solarized_light_success</item>
+		<item name="colorPoll">@color/solarized_light_link</item>
+
+		<item name="colorPrimary200">@color/solarized_light_primary</item>
+		<item name="colorPrimary600">@color/solarized_light_primary</item>
+	</style>
+
+	<style name="ColorPalette.TokyoNight" parent="ColorPalette.FullTheme.Dark">
+		<item name="colorM3Background">@color/tokyo_night_bg</item>
+		<item name="colorM3Surface">@color/tokyo_night_bg</item>
+		<item name="colorSurfaceCard">@color/tokyo_night_surface</item>
+		<item name="colorM3SurfaceVariant">@color/tokyo_night_surface</item>
+		<item name="colorSurfaceElevated">@color/tokyo_night_elevated</item>
+		<item name="colorSearchFieldBackground">@color/tokyo_night_elevated</item>
+		<item name="colorM3Outline">@color/tokyo_night_divider</item>
+		<item name="colorM3OutlineVariant">@color/tokyo_night_divider</item>
+
+		<item name="colorM3OnBackground">@color/tokyo_night_text_primary</item>
+		<item name="colorM3OnSurface">@color/tokyo_night_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/tokyo_night_text_secondary</item>
+		<item name="colorTextMuted">@color/tokyo_night_text_secondary</item>
+
+		<item name="colorM3Primary">@color/tokyo_night_primary</item>
+		<item name="colorM3OnPrimary">@color/tokyo_night_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/tokyo_night_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/tokyo_night_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/tokyo_night_on_container</item>
+
+		<item name="colorM3Secondary">@color/tokyo_night_secondary</item>
+		<item name="colorM3OnSecondary">@color/tokyo_night_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/tokyo_night_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/tokyo_night_on_container</item>
+
+		<item name="colorM3Tertiary">@color/tokyo_night_link</item>
+		<item name="colorM3OnTertiary">@color/tokyo_night_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/tokyo_night_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/tokyo_night_on_container</item>
+		<item name="colorLink">@color/tokyo_night_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/tokyo_night_text_primary</item>
+		<item name="colorM3OnSurfaceInverse">@color/tokyo_night_bg</item>
+		<item name="colorM3PrimaryInverse">@color/tokyo_night_primary_inverse</item>
+
+		<item name="colorM3Error">@color/tokyo_night_error</item>
+		<item name="colorM3OnError">@color/tokyo_night_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/tokyo_night_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/tokyo_night_on_error_container</item>
+		<item name="colorM3Success">@color/tokyo_night_success</item>
+
+		<item name="colorBoost">@color/tokyo_night_primary</item>
+		<item name="colorFavorite">@color/tokyo_night_favorite</item>
+		<item name="colorLike">@color/tokyo_night_error</item>
+		<item name="colorBookmark">@color/tokyo_night_success</item>
+		<item name="colorPoll">@color/tokyo_night_link</item>
+
+		<item name="colorPrimary200">@color/tokyo_night_primary</item>
+		<item name="colorPrimary600">@color/tokyo_night_primary</item>
+		<item name="colorGray900">@color/tokyo_night_bg</item>
+	</style>
+
+	<style name="ColorPalette.NordLight" parent="ColorPalette.FullTheme.Light">
+		<item name="colorM3Background">@color/nord_light_bg</item>
+		<item name="colorM3Surface">@color/nord_light_bg</item>
+		<item name="colorSurfaceCard">@color/nord_light_surface</item>
+		<item name="colorM3SurfaceVariant">@color/nord_light_surface</item>
+		<item name="colorSurfaceElevated">@color/nord_light_elevated</item>
+		<item name="colorSearchFieldBackground">@color/nord_light_elevated</item>
+		<item name="colorM3Outline">@color/nord_light_text_muted</item>
+		<item name="colorM3OutlineVariant">@color/nord_light_divider</item>
+
+		<item name="colorM3OnBackground">@color/nord_light_text_primary</item>
+		<item name="colorM3OnSurface">@color/nord_light_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/nord_light_text_secondary</item>
+		<item name="colorTextMuted">@color/nord_light_text_muted</item>
+
+		<item name="colorM3Primary">@color/nord_light_primary</item>
+		<item name="colorM3OnPrimary">@color/nord_light_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/nord_light_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/nord_light_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/nord_light_on_container</item>
+
+		<item name="colorM3Secondary">@color/nord_light_secondary</item>
+		<item name="colorM3OnSecondary">@color/nord_light_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/nord_light_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/nord_light_on_container</item>
+
+		<item name="colorM3Tertiary">@color/nord_light_link</item>
+		<item name="colorM3OnTertiary">@color/nord_light_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/nord_light_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/nord_light_on_container</item>
+		<item name="colorLink">@color/nord_light_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/nord_light_text_primary</item>
+		<item name="colorM3OnSurfaceInverse">@color/nord_light_bg</item>
+		<item name="colorM3PrimaryInverse">@color/nord_light_primary_inverse</item>
+
+		<item name="colorM3Error">@color/nord_light_error</item>
+		<item name="colorM3OnError">@color/nord_light_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/nord_light_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/nord_light_on_error_container</item>
+		<item name="colorM3Success">@color/nord_light_success</item>
+
+		<item name="colorBoost">@color/nord_light_primary</item>
+		<item name="colorFavorite">@color/nord_light_favorite</item>
+		<item name="colorLike">@color/nord_light_error</item>
+		<item name="colorBookmark">@color/nord_light_success</item>
+		<item name="colorPoll">@color/nord_light_link</item>
+
+		<item name="colorPrimary200">@color/nord_light_primary</item>
+		<item name="colorPrimary600">@color/nord_light_primary</item>
+		<item name="colorGray900">@color/nord_light_text_primary</item>
+	</style>
+
+	<style name="ColorPalette.DraculaLight" parent="ColorPalette.FullTheme.Light">
+		<item name="colorM3Background">@color/dracula_light_bg</item>
+		<item name="colorM3Surface">@color/dracula_light_bg</item>
+		<item name="colorSurfaceCard">@color/dracula_light_surface</item>
+		<item name="colorM3SurfaceVariant">@color/dracula_light_surface</item>
+		<item name="colorSurfaceElevated">@color/dracula_light_elevated</item>
+		<item name="colorSearchFieldBackground">@color/dracula_light_elevated</item>
+		<item name="colorM3Outline">@color/dracula_light_text_muted</item>
+		<item name="colorM3OutlineVariant">@color/dracula_light_divider</item>
+
+		<item name="colorM3OnBackground">@color/dracula_light_text_primary</item>
+		<item name="colorM3OnSurface">@color/dracula_light_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/dracula_light_text_secondary</item>
+		<item name="colorTextMuted">@color/dracula_light_text_muted</item>
+
+		<item name="colorM3Primary">@color/dracula_light_primary</item>
+		<item name="colorM3OnPrimary">@color/dracula_light_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/dracula_light_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/dracula_light_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/dracula_light_on_container</item>
+
+		<item name="colorM3Secondary">@color/dracula_light_secondary</item>
+		<item name="colorM3OnSecondary">@color/dracula_light_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/dracula_light_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/dracula_light_on_container</item>
+
+		<item name="colorM3Tertiary">@color/dracula_light_link</item>
+		<item name="colorM3OnTertiary">@color/dracula_light_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/dracula_light_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/dracula_light_on_container</item>
+		<item name="colorLink">@color/dracula_light_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/dracula_light_text_primary</item>
+		<item name="colorM3OnSurfaceInverse">@color/dracula_light_bg</item>
+		<item name="colorM3PrimaryInverse">@color/dracula_light_primary_inverse</item>
+
+		<item name="colorM3Error">@color/dracula_light_error</item>
+		<item name="colorM3OnError">@color/dracula_light_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/dracula_light_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/dracula_light_on_error_container</item>
+		<item name="colorM3Success">@color/dracula_light_success</item>
+
+		<item name="colorBoost">@color/dracula_light_primary</item>
+		<item name="colorFavorite">@color/dracula_light_favorite</item>
+		<item name="colorLike">@color/dracula_light_error</item>
+		<item name="colorBookmark">@color/dracula_light_secondary</item>
+		<item name="colorPoll">@color/dracula_light_link</item>
+
+		<item name="colorPrimary200">@color/dracula_light_primary</item>
+		<item name="colorPrimary600">@color/dracula_light_primary</item>
+		<item name="colorGray900">@color/dracula_light_text_primary</item>
+	</style>
+
+	<style name="ColorPalette.TokyoNightLight" parent="ColorPalette.FullTheme.Light">
+		<item name="colorM3Background">@color/tokyo_night_light_bg</item>
+		<item name="colorM3Surface">@color/tokyo_night_light_bg</item>
+		<item name="colorSurfaceCard">@color/tokyo_night_light_surface</item>
+		<item name="colorM3SurfaceVariant">@color/tokyo_night_light_surface</item>
+		<item name="colorSurfaceElevated">@color/tokyo_night_light_elevated</item>
+		<item name="colorSearchFieldBackground">@color/tokyo_night_light_elevated</item>
+		<item name="colorM3Outline">@color/tokyo_night_light_text_muted</item>
+		<item name="colorM3OutlineVariant">@color/tokyo_night_light_divider</item>
+
+		<item name="colorM3OnBackground">@color/tokyo_night_light_text_primary</item>
+		<item name="colorM3OnSurface">@color/tokyo_night_light_text_primary</item>
+		<item name="colorM3OnSurfaceVariant">@color/tokyo_night_light_text_secondary</item>
+		<item name="colorTextMuted">@color/tokyo_night_light_text_muted</item>
+
+		<item name="colorM3Primary">@color/tokyo_night_light_primary</item>
+		<item name="colorM3OnPrimary">@color/tokyo_night_light_on_primary</item>
+		<item name="colorM3PressedOverlay">@color/tokyo_night_light_on_primary</item>
+		<item name="colorM3PrimaryContainer">@color/tokyo_night_light_container</item>
+		<item name="colorM3OnPrimaryContainer">@color/tokyo_night_light_on_container</item>
+
+		<item name="colorM3Secondary">@color/tokyo_night_light_secondary</item>
+		<item name="colorM3OnSecondary">@color/tokyo_night_light_on_primary</item>
+		<item name="colorM3SecondaryContainer">@color/tokyo_night_light_container</item>
+		<item name="colorM3OnSecondaryContainer">@color/tokyo_night_light_on_container</item>
+
+		<item name="colorM3Tertiary">@color/tokyo_night_light_link</item>
+		<item name="colorM3OnTertiary">@color/tokyo_night_light_on_primary</item>
+		<item name="colorM3TertiaryContainer">@color/tokyo_night_light_container</item>
+		<item name="colorM3OnTertiaryContainer">@color/tokyo_night_light_on_container</item>
+		<item name="colorLink">@color/tokyo_night_light_link</item>
+
+		<item name="colorM3SurfaceInverse">@color/tokyo_night_light_text_primary</item>
+		<item name="colorM3OnSurfaceInverse">@color/tokyo_night_light_bg</item>
+		<item name="colorM3PrimaryInverse">@color/tokyo_night_light_primary_inverse</item>
+
+		<item name="colorM3Error">@color/tokyo_night_light_error</item>
+		<item name="colorM3OnError">@color/tokyo_night_light_on_primary</item>
+		<item name="colorM3ErrorContainer">@color/tokyo_night_light_error_container</item>
+		<item name="colorM3OnErrorContainer">@color/tokyo_night_light_on_error_container</item>
+		<item name="colorM3Success">@color/tokyo_night_light_success</item>
+
+		<item name="colorBoost">@color/tokyo_night_light_primary</item>
+		<item name="colorFavorite">@color/tokyo_night_light_favorite</item>
+		<item name="colorLike">@color/tokyo_night_light_error</item>
+		<item name="colorBookmark">@color/tokyo_night_light_secondary</item>
+		<item name="colorPoll">@color/tokyo_night_light_link</item>
+
+		<item name="colorPrimary200">@color/tokyo_night_light_primary</item>
+		<item name="colorPrimary600">@color/tokyo_night_light_primary</item>
+		<item name="colorGray900">@color/tokyo_night_light_text_primary</item>
 	</style>
 
 	<style name="ColorPalette.White">

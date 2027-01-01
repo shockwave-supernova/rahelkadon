@@ -101,6 +101,17 @@ public class AudioStatusDisplayItem extends StatusDisplayItem{
 
 		@Override
 		public void onBind(AudioStatusDisplayItem item){
+			if(item.inset){
+				int hPad=V.dp(16);
+				int bPad=isLastDisplayItemForStatus() ? V.dp(16) : V.dp(8);
+				itemView.setPadding(hPad, 0, hPad, bPad);
+				content.setOutlineProvider(OutlineProviders.roundedRect(OutlineProviders.RADIUS_SMALL));
+				content.setClipToOutline(true);
+			}else{
+				itemView.setPadding(0, 0, 0, V.dp(8));
+				content.setOutlineProvider(null);
+				content.setClipToOutline(false);
+			}
 			int seconds=(int)item.attachment.getDuration();
 			String duration=UiUtils.formatMediaDuration(seconds);
 			AudioPlayerService service=AudioPlayerService.getInstance();

@@ -82,12 +82,13 @@ public class HashtagChartView extends View implements CustomViewHelper{
 
 	@Override
 	protected void onDraw(Canvas canvas){
+		int primary=UiUtils.getThemeColor(getContext(), R.attr.colorM3Primary);
 		paint.setStyle(Paint.Style.FILL);
-		paint.setColor(UiUtils.getThemeColor(getContext(), R.attr.colorM3PrimaryInverse));
+		paint.setColor(UiUtils.isFullTheme() ? ((primary & 0x00FFFFFF) | 0x33000000) : UiUtils.getThemeColor(getContext(), R.attr.colorM3PrimaryInverse));
 		paint.setPathEffect(null);
 		canvas.drawPath(fillPath, paint);
 		paint.setStyle(Paint.Style.STROKE);
-		paint.setColor(UiUtils.getThemeColor(getContext(), R.attr.colorM3Primary));
+		paint.setColor(primary);
 		paint.setPathEffect(pathEffect);
 		canvas.drawPath(strokePath, paint);
 	}

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="?colorM3Background"
+	android:orientation="vertical">
+
+	<!-- Slim bulk action bar pinned above the list -->
+	<LinearLayout
+		android:id="@+id/bulk_bar_wrap"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:background="?colorM3Surface"
+		android:orientation="vertical"
+		android:visibility="gone">
+
+		<LinearLayout
+			android:id="@+id/bulk_bar"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:gravity="center_vertical"
+			android:orientation="horizontal"
+			android:paddingHorizontal="12dp"
+			android:paddingVertical="6dp">
+
+			<CheckBox
+				android:id="@+id/checkbox_select_all"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:text="@string/ra_rel_select_all"
+				android:textAppearance="@style/m3_body_medium"
+				android:textColor="?colorM3OnSurface"/>
+
+			<TextView
+				android:id="@+id/selected_count"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_marginStart="8dp"
+				android:layout_weight="1"
+				android:ellipsize="end"
+				android:singleLine="true"
+				android:textAppearance="@style/m3_label_medium"
+				android:textColor="?colorM3OnSurfaceVariant"/>
+
+			<Button
+				android:id="@+id/btn_bulk_action"
+				style="@style/Widget.Mastodon.M3.Button.Tonal"
+				android:layout_width="wrap_content"
+				android:layout_height="36dp"
+				android:layout_marginStart="8dp"
+				android:minWidth="0dp"
+				android:minHeight="0dp"
+				android:paddingHorizontal="14dp"
+				android:paddingVertical="0dp"
+				android:textSize="13sp"/>
+		</LinearLayout>
+
+		<View
+			android:layout_width="match_parent"
+			android:layout_height="1dp"
+			android:background="?colorM3OutlineVariant"/>
+	</LinearLayout>
+
+	<androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+		android:id="@+id/refresh_layout"
+		android:layout_width="match_parent"
+		android:layout_height="0dp"
+		android:layout_weight="1">
+
+		<FrameLayout
+			android:layout_width="match_parent"
+			android:layout_height="match_parent">
+
+			<me.grishka.appkit.views.UsableRecyclerView
+				android:id="@+id/list"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:clipToPadding="false"
+				android:scrollbars="vertical"/>
+
+			<LinearLayout
+				android:id="@+id/loading_wrap"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:gravity="center"
+				android:orientation="vertical"
+				android:padding="24dp"
+				android:visibility="gone">
+
+				<ProgressBar
+					android:layout_width="36dp"
+					android:layout_height="36dp"
+					android:indeterminateTint="?colorM3Primary"/>
+
+				<TextView
+					android:id="@+id/loading_text"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="12dp"
+					android:gravity="center"
+					android:textAppearance="@style/m3_body_medium"
+					android:textColor="?colorM3OnSurfaceVariant"/>
+			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/error_wrap"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:gravity="center"
+				android:orientation="vertical"
+				android:padding="24dp"
+				android:visibility="gone">
+
+				<TextView
+					android:id="@+id/error_text"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:gravity="center"
+					android:text="@string/ra_rel_load_error"
+					android:textAppearance="@style/m3_body_large"
+					android:textColor="?colorM3OnSurfaceVariant"/>
+
+				<Button
+					android:id="@+id/retry_btn"
+					style="@style/Widget.Mastodon.M3.Button.Tonal"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="12dp"
+					android:text="@string/retry"/>
+			</LinearLayout>
+
+		</FrameLayout>
+	</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+</LinearLayout>

@@ -45,8 +45,7 @@ public abstract class AccountRestrictionConfirmationSheet extends BottomSheet{
 		super(context);
 		View content=context.getSystemService(LayoutInflater.class).inflate(R.layout.sheet_restrict_account, null);
 		setContentView(content);
-		setNavigationBarBackground(new ColorDrawable(UiUtils.alphaBlendColors(UiUtils.getThemeColor(context, R.attr.colorM3Surface),
-				UiUtils.getThemeColor(context, R.attr.colorM3Primary), 0.05f)), !UiUtils.isDarkTheme());
+		setNavigationBarBackground(new ColorDrawable(UiUtils.getBottomSheetNavBarColor(context)), !UiUtils.isDarkTheme());
 
 		contentWrap=findViewById(R.id.content_wrap);
 		titleView=findViewById(R.id.title);

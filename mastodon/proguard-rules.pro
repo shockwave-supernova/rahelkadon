@@ -51,4 +51,19 @@
 -keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
 -keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
 
+# Rahelkadon custom views, theme palette enum, and global preferences
+-keep class org.joinmastodon.android.ui.views.ThemeSwatchView {
+    public <init>(android.content.Context);
+    public <init>(android.content.Context, android.util.AttributeSet);
+    public <init>(android.content.Context, android.util.AttributeSet, int);
+}
+-keep class org.joinmastodon.android.api.session.AccountLocalPreferences$ColorPreference {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+    *;
+}
+-keep class org.joinmastodon.android.GlobalUserPreferences {
+    public static <fields>;
+}
+
 -dontobfuscate

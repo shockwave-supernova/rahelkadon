@@ -1,13 +1,12 @@
 package org.joinmastodon.android.fragments;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.app.Fragment;
-import android.app.NotificationManager;
 import android.app.assist.AssistContent;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.service.notification.StatusBarNotification;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,6 +24,7 @@ import com.squareup.otto.Subscribe;
 
 import org.joinmastodon.android.E;
 import org.joinmastodon.android.GlobalUserPreferences;
+import org.joinmastodon.android.PushNotificationReceiver;
 import org.joinmastodon.android.R;
 import org.joinmastodon.android.api.session.AccountSession;
 import org.joinmastodon.android.api.session.AccountSessionManager;
@@ -263,16 +263,22 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 	private void onTabSelected(@IdRes int tab){
 		Fragment newFragment=fragmentForTab(tab);
 		if(tab==currentTab){
+			if(tab==R.id.tab_notifications){
+				clearNotificationsBadgeAndTray();
+				if(notificationsFragment!=null)
+					notificationsFragment.onTabActive(true);
+			}
 			if (tab == R.id.tab_search && GlobalUserPreferences.doubleTapToSearch)
 				discoverFragment.openSearch();
 			else if(newFragment instanceof ScrollableToTop scrollable)
 				scrollable.scrollToTop();
 			return;
 		}
-		getChildFragmentManager().beginTransaction().hide(fragmentForTab(currentTab)).show(newFragment).commit();
+		int prevTab=currentTab;
+		currentTab=tab;
+		getChildFragmentManager().beginTransaction().hide(fragmentForTab(prevTab)).show(newFragment).commit();
 		maybeTriggerLoading(newFragment);
 		if (newFragment instanceof HasFab fabulous && !fabulous.isScrolling()) fabulous.showFab();
-		currentTab=tab;
 		((FragmentStackActivity)getActivity()).invalidateSystemBarColors(this);
 	}
 
@@ -282,15 +288,22 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 				lf.loadData();
 		}else if(newFragment instanceof DiscoverFragment){
 			((DiscoverFragment) newFragment).loadData();
-		}else if(newFragment instanceof NotificationsFragment){
-			((NotificationsFragment) newFragment).loadData();
-			NotificationManager nm=getActivity().getSystemService(NotificationManager.class);
-			for (StatusBarNotification notification : nm.getActiveNotifications()) {
-				if (accountID.equals(notification.getTag())) {
-					nm.cancel(accountID, notification.getId());
-				}
-			}
+		}else if(newFragment instanceof NotificationsFragment nf){
+			clearNotificationsBadgeAndTray();
+			nf.onTabActive(true);
 		}
+	}
+
+	public boolean isNotificationsTabActive(){
+		return currentTab==R.id.tab_notifications && isResumed() && !isHidden();
+	}
+
+	public void clearNotificationsBadgeAndTray(){
+		if(notificationsBadge!=null)
+			V.setVisibilityAnimated(notificationsBadge, View.GONE);
+		Activity activity=getActivity();
+		if(activity!=null)
+			PushNotificationReceiver.clearNotificationsForAccount(activity, accountID);
 	}
 
 	private boolean onTabLongClick(@IdRes int tab){
@@ -341,7 +354,13 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 	@Override
 	protected void onShown(){
 		super.onShown();
-		reloadNotificationsForUnreadCount();
+		if(currentTab==R.id.tab_notifications){
+			clearNotificationsBadgeAndTray();
+			if(notificationsFragment!=null)
+				notificationsFragment.onTabActive(true);
+		}else{
+			reloadNotificationsForUnreadCount();
+		}
 	}
 
 	public void reloadNotificationsForUnreadCount(){
@@ -370,6 +389,10 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 
 	@SuppressLint("DefaultLocale")
 	private void updateUnreadCount(List<Notification> notifications, String marker){
+		if(currentTab==R.id.tab_notifications){
+			V.setVisibilityAnimated(notificationsBadge, View.GONE);
+			return;
+		}
 		if(notifications.isEmpty() || ObjectIdComparator.INSTANCE.compare(notifications.get(0).id, marker)<=0){
 			V.setVisibilityAnimated(notificationsBadge, View.GONE);
 		}else{
@@ -379,7 +402,7 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 			}else{
 				int count=0;
 				for(Notification n:notifications){
-					if(n.id.equals(marker))
+					if(ObjectIdComparator.INSTANCE.compare(n.id, marker)<=0)
 						break;
 					count++;
 				}
@@ -393,7 +416,7 @@ public class HomeFragment extends AppKitFragment implements OnBackPressedListene
 		if(!ev.accountID.equals(accountID))
 			return;
 		if(ev.clearUnread)
-			V.setVisibilityAnimated(notificationsBadge, View.GONE);
+			clearNotificationsBadgeAndTray();
 	}
 
 	@Subscribe

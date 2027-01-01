@@ -26,7 +26,7 @@ public class ActionModeHelper{
 			public boolean onCreateActionMode(ActionMode mode, Menu menu){
 				if(!callback.onCreateActionMode(mode, menu))
 					return false;
-				ObjectAnimator anim=ObjectAnimator.ofInt(activity.getWindow(), "statusBarColor", statusBarColorSupplier.getAsInt(), UiUtils.getThemeColor(activity, R.attr.colorM3Primary));
+				ObjectAnimator anim=ObjectAnimator.ofInt(activity.getWindow(), "statusBarColor", statusBarColorSupplier.getAsInt(), UiUtils.getThemeColor(activity, R.attr.colorM3PrimaryContainer));
 				anim.setEvaluator(new IntEvaluator(){
 					@Override
 					public Integer evaluate(float fraction, Integer startValue, Integer endValue){
@@ -48,7 +48,7 @@ public class ActionModeHelper{
 					Drawable icon=menu.getItem(i).getIcon();
 					if(icon!=null){
 						icon=icon.mutate();
-						icon.setTint(UiUtils.getThemeColor(activity, R.attr.colorM3OnPrimary));
+						icon.setTint(UiUtils.getThemeColor(activity, R.attr.colorM3OnPrimaryContainer));
 						menu.getItem(i).setIcon(icon);
 					}
 				}
@@ -62,7 +62,7 @@ public class ActionModeHelper{
 
 			@Override
 			public void onDestroyActionMode(ActionMode mode){
-				ObjectAnimator anim=ObjectAnimator.ofInt(activity.getWindow(), "statusBarColor", UiUtils.getThemeColor(activity, R.attr.colorM3Primary), statusBarColorSupplier.getAsInt());
+				ObjectAnimator anim=ObjectAnimator.ofInt(activity.getWindow(), "statusBarColor", UiUtils.getThemeColor(activity, R.attr.colorM3PrimaryContainer), statusBarColorSupplier.getAsInt());
 				anim.setEvaluator(new IntEvaluator(){
 					@Override
 					public Integer evaluate(float fraction, Integer startValue, Integer endValue){

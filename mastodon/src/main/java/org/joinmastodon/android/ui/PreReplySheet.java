@@ -27,8 +27,7 @@ public abstract class PreReplySheet extends BottomSheet{
 		View content=context.getSystemService(LayoutInflater.class).inflate(R.layout.sheet_pre_reply, null);
 		setContentView(content);
 
-		setNavigationBarBackground(new ColorDrawable(UiUtils.alphaBlendColors(UiUtils.getThemeColor(context, R.attr.colorM3Surface),
-				UiUtils.getThemeColor(context, R.attr.colorM3Primary), 0.05f)), !UiUtils.isDarkTheme());
+		setNavigationBarBackground(new ColorDrawable(UiUtils.getBottomSheetNavBarColor(context)), !UiUtils.isDarkTheme());
 
 		icon=findViewById(R.id.icon);
 		title=findViewById(R.id.title);

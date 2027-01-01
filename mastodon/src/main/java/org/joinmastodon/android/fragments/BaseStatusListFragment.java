@@ -1248,32 +1248,64 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 	}
 
 	private class StatusListItemDecoration extends RecyclerView.ItemDecoration{
-		private Paint dividerPaint=new Paint();
+		private final Paint dividerPaint=new Paint();
+		private final ArrayList<RecyclerView.ViewHolder> liveHolders=new ArrayList<>();
+		private final HashMap<Integer, RecyclerView.ViewHolder> liveByAdapterPos=new HashMap<>();
 
 		{
-			dividerPaint.setColor(UiUtils.getThemeColor(getActivity(), GlobalUserPreferences.showDividers ? R.attr.colorM3OutlineVariant : R.attr.colorM3Surface));
+			dividerPaint.setColor(UiUtils.getThemeColor(getActivity(), R.attr.colorM3OutlineVariant));
 			dividerPaint.setStyle(Paint.Style.STROKE);
 			dividerPaint.setStrokeWidth(V.dp(1f));
 		}
 
+		private boolean isViewRemoved(View child){
+			return child.getLayoutParams() instanceof RecyclerView.LayoutParams lp && lp.isItemRemoved();
+		}
+
 		@Override
 		public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state){
-			for(int i=0;i<parent.getChildCount()-1;i++){
+			if(!GlobalUserPreferences.showDividers)
+				return;
+			liveByAdapterPos.clear();
+			liveHolders.clear();
+			for(int i=0; i<parent.getChildCount(); i++){
 				View child=parent.getChildAt(i);
-				View bottomSibling=parent.getChildAt(i+1);
+				if(isViewRemoved(child))
+					continue;
 				RecyclerView.ViewHolder holder=parent.getChildViewHolder(child);
-				RecyclerView.ViewHolder siblingHolder=parent.getChildViewHolder(bottomSibling);
+				if(holder==null)
+					continue;
+				int pos=holder.getAbsoluteAdapterPosition();
+				if(pos==RecyclerView.NO_POSITION)
+					continue;
+				RecyclerView.ViewHolder existing=liveByAdapterPos.get(pos);
+				if(existing==null || child.getAlpha()>=existing.itemView.getAlpha()){
+					liveByAdapterPos.put(pos, holder);
+				}
+			}
+			if(liveByAdapterPos.size()<2)
+				return;
+			liveHolders.addAll(liveByAdapterPos.values());
+			liveHolders.sort((a, b)->Integer.compare(a.getAbsoluteAdapterPosition(), b.getAbsoluteAdapterPosition()));
+			for(int i=0; i<liveHolders.size()-1; i++){
+				RecyclerView.ViewHolder holder=liveHolders.get(i);
+				RecyclerView.ViewHolder siblingHolder=liveHolders.get(i+1);
 				if(needDrawDivider(holder, siblingHolder)){
-					drawDivider(child, bottomSibling, holder, siblingHolder, parent, c, dividerPaint);
+					drawDivider(holder.itemView, siblingHolder.itemView, holder, siblingHolder, parent, c, dividerPaint);
 				}
 			}
 		}
 
 		private boolean needDrawDivider(RecyclerView.ViewHolder holder, RecyclerView.ViewHolder siblingHolder){
+			if(holder==null || siblingHolder==null || isViewRemoved(holder.itemView) || isViewRemoved(siblingHolder.itemView))
+				return false;
+			if(holder.getAbsoluteAdapterPosition()==RecyclerView.NO_POSITION || siblingHolder.getAbsoluteAdapterPosition()==RecyclerView.NO_POSITION)
+				return false;
 			if(needDividerForExtraItem(holder.itemView, siblingHolder.itemView, holder, siblingHolder))
 				return true;
 			if(holder instanceof StatusDisplayItem.Holder<?> ih && siblingHolder instanceof StatusDisplayItem.Holder<?> sh){
-
+				if(ih.getItem().inset && sh.getItem().inset && ih.getItemID().equals(sh.getItemID()))
+					return false;
 				if((ih instanceof HashtagStatusDisplayItem.Holder || ih instanceof AccountStatusDisplayItem.Holder) && (sh instanceof HashtagStatusDisplayItem.Holder || sh instanceof AccountStatusDisplayItem.Holder))
 					return false;
 				if (!ih.getItem().isMainStatus && ih.getItem().hasDescendantNeighbor) return false;

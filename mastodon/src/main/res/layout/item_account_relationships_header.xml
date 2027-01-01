@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="vertical"
+	android:paddingTop="8dp">
+
+	<!-- Stats summary card + filter collapse button -->
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="12dp"
+		android:background="@drawable/bg_rel_card"
+		android:gravity="center_vertical"
+		android:orientation="horizontal"
+		android:paddingHorizontal="12dp"
+		android:paddingVertical="10dp">
+
+		<LinearLayout
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:orientation="vertical">
+
+			<TextView
+				android:id="@+id/stats_line1"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:textAppearance="@style/m3_label_large"
+				android:textColor="?colorM3OnSurface"/>
+
+			<TextView
+				android:id="@+id/stats_line2"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="2dp"
+				android:textAppearance="@style/m3_body_medium"
+				android:textColor="?colorM3OnSurfaceVariant"/>
+		</LinearLayout>
+
+		<TextView
+			android:id="@+id/btn_toggle_filters"
+			android:layout_width="wrap_content"
+			android:layout_height="32dp"
+			android:layout_marginStart="8dp"
+			android:background="@drawable/bg_rel_chip"
+			android:gravity="center"
+			android:paddingHorizontal="12dp"
+			android:text="@string/ra_rel_filters"
+			android:textAppearance="@style/m3_label_medium"
+			android:textColor="@color/text_segmented_button"/>
+	</LinearLayout>
+
+	<!-- Collapsible filters & sorting -->
+	<LinearLayout
+		android:id="@+id/filters_container"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical"
+		android:paddingTop="8dp">
+
+		<!-- Relationship type -->
+		<HorizontalScrollView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:clipToPadding="false"
+			android:paddingHorizontal="12dp"
+			android:scrollbars="none">
+
+			<LinearLayout
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:gravity="center_vertical"
+				android:orientation="horizontal"
+				android:paddingVertical="3dp">
+
+				<TextView
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginEnd="8dp"
+					android:text="@string/ra_rel_filter_relation"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="?colorM3OnSurfaceVariant"/>
+
+				<TextView
+					android:id="@+id/chip_rel_following"
+					android:layout_width="wrap_content"
+					android:layout_height="30dp"
+					android:layout_marginEnd="6dp"
+					android:background="@drawable/bg_rel_chip"
+					android:gravity="center"
+					android:paddingHorizontal="12dp"
+					android:text="@string/ra_rel_filter_following"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="@color/text_segmented_button"/>
+
+				<TextView
+					android:id="@+id/chip_rel_followers"
+					android:layout_width="wrap_content"
+					android:layout_height="30dp"
+					android:layout_marginEnd="6dp"
+					android:background="@drawable/bg_rel_chip"
+					android:gravity="center"
+					android:paddingHorizontal="12dp"
+					android:text="@string/ra_rel_filter_followers"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="@color/text_segmented_button"/>
+
+				<TextView
+					android:id="@+id/chip_rel_mutual"
+					android:layout_width="wrap_content"
+					android:layout_height="30dp"
+					android:background="@drawable/bg_rel_chip"
+					android:gravity="center"
+					android:paddingHorizontal="12dp"
+					android:text="@string/ra_rel_filter_mutual"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="@color/text_segmented_button"/>
+			</LinearLayout>
+		</HorizontalScrollView>
+
+		<!-- Account status -->
+		<HorizontalScrollView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:clipToPadding="false"
+			android:paddingHorizontal="12dp"
+			android:scrollbars="none">
+
+			<LinearLayout
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:gravity="center_vertical"
+				android:orientation="horizontal"
+				android:paddingVertical="3dp">
+
+				<TextView
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginEnd="8dp"
+					android:text="@string/ra_rel_filter_status"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="?colorM3OnSurfaceVariant"/>
+
+				<TextView
+					android:id="@+id/chip_status_all"
+					android:layout_width="wrap_content"
+					android:layout_height="30dp"
+					android:layout_marginEnd="6dp"
+					android:background="@drawable/bg_rel_chip"
+					android:gravity="center"
+					android:paddingHorizontal="12dp"
+					android:text="@string/ra_rel_filter_all"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="@color/text_segmented_button"/>
+
+				<TextView
+					android:id="@+id/chip_status_active"
+					android:layout_width="wrap_content"
+					android:layout_height="30dp"
+					android:layout_marginEnd="6dp"
+					android:background="@drawable/bg_rel_chip"
+					android:gravity="center"
+					android:paddingHorizontal="12dp"
+					android:text="@string/ra_rel_filter_active"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="@color/text_segmented_button"/>
+
+				<TextView
+					android:id="@+id/chip_status_moved"
+					android:layout_width="wrap_content"
+					android:layout_height="30dp"
+					android:background="@drawable/bg_rel_chip"
+					android:gravity="center"
+					android:paddingHorizontal="12dp"
+					android:text="@string/ra_rel_filter_moved"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="@color/text_segmented_button"/>
+			</LinearLayout>
+		</HorizontalScrollView>
+
+		<!-- Activity -->
+		<HorizontalScrollView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:clipToPadding="false"
+			android:paddingHorizontal="12dp"
+			android:scrollbars="none">
+
+			<LinearLayout
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:gravity="center_vertical"
+				android:orientation="horizontal"
+				android:paddingVertical="3dp">
+
+				<TextView
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginEnd="8dp"
+					android:text="@string/ra_rel_filter_activity"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="?colorM3OnSurfaceVariant"/>
+
+				<TextView
+					android:id="@+id/chip_activity_all"
+					android:layout_width="wrap_content"
+					android:layout_height="30dp"
+					android:layout_marginEnd="6dp"
+					android:background="@drawable/bg_rel_chip"
+					android:gravity="center"
+					android:paddingHorizontal="12dp"
+					android:text="@string/ra_rel_filter_all"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="@color/text_segmented_button"/>
+
+				<TextView
+					android:id="@+id/chip_activity_inactive"
+					android:layout_width="wrap_content"
+					android:layout_height="30dp"
+					android:background="@drawable/bg_rel_chip"
+					android:gravity="center"
+					android:paddingHorizontal="12dp"
+					android:text="@string/ra_rel_filter_inactive"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="@color/text_segmented_button"/>
+			</LinearLayout>
+		</HorizontalScrollView>
+
+		<!-- Sort -->
+		<HorizontalScrollView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:clipToPadding="false"
+			android:paddingHorizontal="12dp"
+			android:scrollbars="none">
+
+			<LinearLayout
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:gravity="center_vertical"
+				android:orientation="horizontal"
+				android:paddingVertical="3dp">
+
+				<TextView
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginEnd="8dp"
+					android:text="@string/ra_rel_sort"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="?colorM3OnSurfaceVariant"/>
+
+				<TextView
+					android:id="@+id/chip_sort_newest"
+					android:layout_width="wrap_content"
+					android:layout_height="30dp"
+					android:layout_marginEnd="6dp"
+					android:background="@drawable/bg_rel_chip"
+					android:gravity="center"
+					android:paddingHorizontal="12dp"
+					android:text="@string/ra_rel_sort_newest"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="@color/text_segmented_button"/>
+
+				<TextView
+					android:id="@+id/chip_sort_active"
+					android:layout_width="wrap_content"
+					android:layout_height="30dp"
+					android:background="@drawable/bg_rel_chip"
+					android:gravity="center"
+					android:paddingHorizontal="12dp"
+					android:text="@string/ra_rel_sort_active"
+					android:textAppearance="@style/m3_label_medium"
+					android:textColor="@color/text_segmented_button"/>
+			</LinearLayout>
+		</HorizontalScrollView>
+	</LinearLayout>
+
+	<View
+		android:layout_width="match_parent"
+		android:layout_height="1dp"
+		android:layout_marginTop="8dp"
+		android:background="?colorM3OutlineVariant"/>
+</LinearLayout>
