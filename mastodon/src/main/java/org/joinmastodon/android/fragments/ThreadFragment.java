@@ -1,13 +1,16 @@
 package org.joinmastodon.android.fragments;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
-import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
+import android.view.animation.Interpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -27,6 +30,7 @@ import org.joinmastodon.android.api.requests.statuses.GetStatusByID;
 import org.joinmastodon.android.api.requests.statuses.GetStatusContext;
 import org.joinmastodon.android.api.session.AccountSessionManager;
 import org.joinmastodon.android.events.StatusCountersUpdatedEvent;
+import org.joinmastodon.android.events.StatusDisplaySettingsChangedEvent;
 import org.joinmastodon.android.events.StatusMuteChangedEvent;
 import org.joinmastodon.android.events.StatusUpdatedEvent;
 import org.joinmastodon.android.model.Account;
@@ -65,6 +69,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import me.grishka.appkit.api.APIRequest;
 import me.grishka.appkit.api.Callback;
 import me.grishka.appkit.api.ErrorResponse;
 import me.grishka.appkit.Nav;
@@ -72,7 +77,6 @@ import me.grishka.appkit.api.SimpleCallback;
 import me.grishka.appkit.imageloader.ViewImageLoader;
 import me.grishka.appkit.imageloader.requests.UrlImageLoaderRequest;
 import me.grishka.appkit.utils.V;
-import me.grishka.appkit.views.UsableRecyclerView;
 
 public class ThreadFragment extends StatusListFragment implements ProvidesAssistContent {
 	public static final int MAX_VISUAL_DEPTH=ThreadBranchItemDecoration.MAX_VISUAL_DEPTH;
@@ -83,9 +87,15 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 	private final Set<String> ancestorIds = new HashSet<>();
 	private final List<Status> rawAncestors = new ArrayList<>();
 	private final List<Status> rawDescendants = new ArrayList<>();
+	private final List<Status> rawFullThreadStatuses = new ArrayList<>();
 	private final Map<String, ThreadNode> threadNodeMap = new HashMap<>();
 	private final List<ThreadNode> orderedDescendantNodes = new ArrayList<>();
+	private Status threadRootStatus;
+	private boolean hasFullThreadTree;
+	private boolean awaitingRootContext;
 	private StatusContext result;
+	private StatusContext pendingRootResult;
+	private APIRequest<?> rootContextRequest;
 	protected boolean contextInitiallyRendered, transitionFinished, preview;
 	private FrameLayout replyContainer;
 	private LinearLayout replyButton;
@@ -94,9 +104,12 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 	private int lastBottomInset;
 	private RecyclerView.ItemAnimator pendingItemAnimator;
 	private View.OnLayoutChangeListener pendingRestoreLayoutListener;
-	private View bottomSpacerView;
-	private int currentBottomSpacerHeight;
-	private RecyclerView.AdapterDataObserver bottomSpacerObserver;
+	private ViewTreeObserver.OnPreDrawListener pendingRevealPreDrawListener;
+	private final Set<View> activeRevealViews = new HashSet<>();
+	private boolean hasPlayedInitialContextReveal;
+	private RecyclerView.OnScrollListener userScrollListener;
+	private boolean userHasScrolled;
+	private ThreadBranchItemDecoration threadBranchItemDecoration;
 
 	@Override
 	public void onCreate(Bundle savedInstanceState){
@@ -123,19 +136,44 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 		if(list!=null && pendingRestoreLayoutListener!=null){
 			list.removeOnLayoutChangeListener(pendingRestoreLayoutListener);
 		}
-		if(adapter!=null && bottomSpacerObserver!=null){
-			adapter.unregisterAdapterDataObserver(bottomSpacerObserver);
+		if(list!=null && pendingRevealPreDrawListener!=null){
+			ViewTreeObserver vto=list.getViewTreeObserver();
+			if(vto.isAlive()){
+				vto.removeOnPreDrawListener(pendingRevealPreDrawListener);
+			}
 		}
+		if(list!=null && userScrollListener!=null){
+			list.removeOnScrollListener(userScrollListener);
+		}
+		if(list!=null){
+			list.setRecyclerListener(null);
+		}
+		cancelAllRevealAnimations();
 		pendingRestoreLayoutListener=null;
+		pendingRevealPreDrawListener=null;
+		userScrollListener=null;
 		pendingItemAnimator=null;
-		bottomSpacerObserver=null;
-		bottomSpacerView=null;
-		currentBottomSpacerHeight=0;
+		threadBranchItemDecoration=null;
 		super.onDestroyView();
 	}
 
 	@Override
+	protected void cancelLoading(){
+		super.cancelLoading();
+		cancelRootContextRequest();
+	}
+
+	private void cancelRootContextRequest(){
+		if(rootContextRequest!=null){
+			rootContextRequest.cancel();
+			rootContextRequest=null;
+		}
+		awaitingRootContext=false;
+	}
+
+	@Override
 	public void onDestroy(){
+		cancelRootContextRequest();
 		super.onDestroy();
 		E.unregister(this);
 	}
@@ -154,9 +192,18 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 		}
 	}
 
+	@Subscribe
+	public void onStatusDisplaySettingsChanged(StatusDisplaySettingsChangedEvent ev){
+		if(ev.accountID==null || ev.accountID.equals(accountID)){
+			rebuildAllDisplayItems();
+		}
+	}
+
 	@Override
 	protected List<StatusDisplayItem> buildDisplayItems(Status s){
 		List<StatusDisplayItem> items=super.buildDisplayItems(s);
+		if(items.isEmpty())
+			return items;
 
 		Deque<Integer> deleteTheseItems = new ArrayDeque<>();
 
@@ -182,7 +229,7 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 			if (item instanceof ReblogOrReplyLineStatusDisplayItem &&
 					((!item.isDirectDescendant && item.hasAncestoringNeighbor)
 							|| (s.id.equals(mainStatus.id) && s.reblog == null && !loaded))) {
-				deleteTheseItems.add(i);
+				deleteTheseItems.addFirst(i);
 			}
 
 			if(s.id.equals(mainStatus.id)){
@@ -204,11 +251,16 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 			itemsToModify.add(itemsToModify.size()-1, new ExtendedFooterStatusDisplayItem(s.id, this, accountID, s.getContentStatus()));
 		}
 
-		boolean isDescendant=isThreadedMode()
-				&& s.id!=null
-				&& !s.id.equals(mainStatus.id)
-				&& !ancestorIds.contains(s.id);
-		ThreadNode node=isDescendant ? threadNodeMap.get(s.id) : null;
+		ThreadNode node=null;
+		if(isThreadedMode() && s.id!=null){
+			if(hasFullThreadTree){
+				if(threadRootStatus==null || !s.id.equals(threadRootStatus.id)){
+					node=threadNodeMap.get(s.id);
+				}
+			}else if(!s.id.equals(mainStatus.id) && !ancestorIds.contains(s.id)){
+				node=threadNodeMap.get(s.id);
+			}
+		}
 		if(node!=null && node.depth>=1){
 			applyThreadMetadata(items, node);
 		}else{
@@ -242,7 +294,10 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 	private void applyThreadMetadata(List<StatusDisplayItem> items, ThreadNode node){
 		if(items==null || node==null || node.depth<1)
 			return;
-		boolean canCollapse=!node.childIds.isEmpty() && node.totalDescendantCount>0;
+		boolean canCollapse=!node.childIds.isEmpty()
+				&& node.totalDescendantCount>0
+				&& !node.status.id.equals(mainStatus.id)
+				&& !ancestorIds.contains(node.status.id);
 		for(StatusDisplayItem item : items){
 			item.threadDepth=node.depth;
 			if(item instanceof HeaderStatusDisplayItem header){
@@ -281,6 +336,55 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 	private void rebuildDescendantTree(){
 		threadNodeMap.clear();
 		orderedDescendantNodes.clear();
+
+		if(hasFullThreadTree && threadRootStatus!=null && threadRootStatus.id!=null){
+			Map<String, Status> byId=new LinkedHashMap<>();
+			for(Status s : rawFullThreadStatuses){
+				if(s!=null && s.id!=null && !s.id.equals(threadRootStatus.id)){
+					byId.put(s.id, s);
+				}
+			}
+			if(mainStatus!=null && mainStatus.id!=null && !mainStatus.id.equals(threadRootStatus.id)){
+				byId.put(mainStatus.id, mainStatus);
+			}
+
+			Map<String, List<Status>> childrenByParent=new HashMap<>();
+			for(Status s : byId.values()){
+				String parentId=s.inReplyToId;
+				if(parentId==null || (!parentId.equals(threadRootStatus.id) && !byId.containsKey(parentId))){
+					parentId=threadRootStatus.id;
+				}
+				childrenByParent.computeIfAbsent(parentId, k->new ArrayList<>()).add(s);
+			}
+
+			sortSiblingLists(childrenByParent);
+
+			Set<String> visited=new HashSet<>();
+			visited.add(threadRootStatus.id);
+			ThreadNode rootNode=new ThreadNode(threadRootStatus, 0);
+			threadNodeMap.put(threadRootStatus.id, rootNode);
+			orderedDescendantNodes.add(rootNode);
+
+			List<Status> directChildren=childrenByParent.get(threadRootStatus.id);
+			if(directChildren!=null){
+				for(Status child : directChildren){
+					if(!visited.contains(child.id)){
+						rootNode.childIds.add(child.id);
+					}
+				}
+			}
+			rootNode.totalDescendantCount=traverseDescendantTree(threadRootStatus.id, 1, childrenByParent, visited);
+
+			for(Status s : byId.values()){
+				if(!visited.contains(s.id)){
+					traverseDescendantNode(s, 1, childrenByParent, visited);
+				}
+			}
+
+			pruneCollapsedStatusIds();
+			return;
+		}
+
 		if(rawDescendants.isEmpty()){
 			collapsedStatusIds.clear();
 			return;
@@ -304,16 +408,7 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 			childrenByParent.computeIfAbsent(parentId, k->new ArrayList<>()).add(s);
 		}
 
-		for(List<Status> siblings : childrenByParent.values()){
-			siblings.sort((a, b)->{
-				if(a.createdAt!=null && b.createdAt!=null){
-					int cmp=a.createdAt.compareTo(b.createdAt);
-					if(cmp!=0)
-						return cmp;
-				}
-				return ObjectIdComparator.INSTANCE.compare(a.id, b.id);
-			});
-		}
+		sortSiblingLists(childrenByParent);
 
 		Set<String> visited=new HashSet<>();
 		traverseDescendantTree(mainStatus.id, 1, childrenByParent, visited);
@@ -324,6 +419,23 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 			}
 		}
 
+		pruneCollapsedStatusIds();
+	}
+
+	private void sortSiblingLists(Map<String, List<Status>> childrenByParent){
+		for(List<Status> siblings : childrenByParent.values()){
+			siblings.sort((a, b)->{
+				if(a.createdAt!=null && b.createdAt!=null){
+					int cmp=a.createdAt.compareTo(b.createdAt);
+					if(cmp!=0)
+						return cmp;
+				}
+				return ObjectIdComparator.INSTANCE.compare(a.id, b.id);
+			});
+		}
+	}
+
+	private void pruneCollapsedStatusIds(){
 		collapsedStatusIds.removeIf(id->{
 			if(id==null || id.equals(mainStatus.id) || ancestorIds.contains(id))
 				return true;
@@ -385,7 +497,7 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 			if(holder instanceof StatusDisplayItem.Holder<?> itemHolder
 					&& itemHolder.getItem()!=null
 					&& mainStatus.id.equals(itemHolder.getItem().parentID)){
-				int pos=holder.getBindingAdapterPosition();
+				int pos=holder.getAbsoluteAdapterPosition();
 				if(pos!=RecyclerView.NO_POSITION
 						&& pos<displayItems.size()
 						&& !(displayItems.get(pos) instanceof ReblogOrReplyLineStatusDisplayItem)){
@@ -399,6 +511,175 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 			}
 		}
 		return 0;
+	}
+
+	private void invalidateDecorationsSafely(){
+		if(list==null)
+			return;
+		if(list.isComputingLayout() || list.isInLayout()){
+			list.post(()->{
+				if(list!=null && !list.isComputingLayout() && !list.isInLayout()){
+					list.invalidateItemDecorations();
+				}
+			});
+		}else{
+			list.invalidateItemDecorations();
+		}
+	}
+
+	private void clearRevealTransform(View v){
+		if(v==null)
+			return;
+		v.setTranslationX(0f);
+		v.setTranslationY(0f);
+		v.setAlpha(1f);
+		activeRevealViews.remove(v);
+	}
+
+	private void resetRevealViewState(View v){
+		if(v==null)
+			return;
+		v.animate().setListener(null).cancel();
+		clearRevealTransform(v);
+	}
+
+	private void cancelAllRevealAnimations(){
+		if(activeRevealViews.isEmpty())
+			return;
+		for(View v : new ArrayList<>(activeRevealViews)){
+			resetRevealViewState(v);
+		}
+		activeRevealViews.clear();
+	}
+
+	private void scheduleInitialContextReveal(){
+		if(hasPlayedInitialContextReveal)
+			return;
+		hasPlayedInitialContextReveal=true;
+		if(list==null || GlobalUserPreferences.reduceMotion){
+			if(threadBranchItemDecoration!=null){
+				threadBranchItemDecoration.markRevealCompleted();
+			}
+			return;
+		}
+		ViewTreeObserver vto=list.getViewTreeObserver();
+		if(pendingRevealPreDrawListener!=null && vto.isAlive()){
+			vto.removeOnPreDrawListener(pendingRevealPreDrawListener);
+		}
+		pendingRevealPreDrawListener=new ViewTreeObserver.OnPreDrawListener(){
+			@Override
+			public boolean onPreDraw(){
+				if(list!=null){
+					ViewTreeObserver observer=list.getViewTreeObserver();
+					if(observer.isAlive()){
+						observer.removeOnPreDrawListener(this);
+					}
+				}
+				if(pendingRevealPreDrawListener==this){
+					pendingRevealPreDrawListener=null;
+				}
+				if(list==null || list.getChildCount()==0){
+					if(threadBranchItemDecoration!=null){
+						threadBranchItemDecoration.markRevealCompleted();
+					}
+					return true;
+				}
+
+				boolean isRtl=list.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
+				float dirSign=isRtl ? 1f : -1f;
+				int mainStatusDepth=0;
+				if(isThreadedMode() && mainStatus!=null && mainStatus.id!=null){
+					ThreadNode mainNode=threadNodeMap.get(mainStatus.id);
+					if(mainNode!=null && mainNode.depth>0){
+						mainStatusDepth=mainNode.depth;
+					}
+				}
+				int mainIndentPx=ThreadBranchItemDecoration.getIndentPx(mainStatusDepth);
+				long duration=ThreadBranchItemDecoration.REVEAL_DURATION_MS;
+				Interpolator interpolator=ThreadBranchItemDecoration.createRevealInterpolator();
+				float subtleOffsetY=V.dp(8);
+
+				for(int i=0; i<list.getChildCount(); i++){
+					View child=list.getChildAt(i);
+					RecyclerView.ViewHolder holder=list.getChildViewHolder(child);
+					if(!(holder instanceof StatusDisplayItem.Holder<?> sdi))
+						continue;
+					int adapterPos=holder.getAbsoluteAdapterPosition();
+					StatusDisplayItem item=(adapterPos>=0 && adapterPos<displayItems.size())
+							? displayItems.get(adapterPos)
+							: sdi.getItem();
+					if(item==null)
+						continue;
+
+					boolean isMain=mainStatus!=null && mainStatus.id!=null && mainStatus.id.equals(item.parentID);
+					if(isMain){
+						if(mainIndentPx>0){
+							resetRevealViewState(child);
+							child.setTranslationX(dirSign*mainIndentPx);
+							activeRevealViews.add(child);
+							child.animate()
+									.translationX(0f)
+									.setDuration(duration)
+									.setInterpolator(interpolator)
+									.setListener(new AnimatorListenerAdapter(){
+										@Override
+										public void onAnimationEnd(Animator animation){
+											child.animate().setListener(null);
+											clearRevealTransform(child);
+										}
+
+										@Override
+										public void onAnimationCancel(Animator animation){
+											child.animate().setListener(null);
+											clearRevealTransform(child);
+										}
+									})
+									.start();
+						}
+					}else{
+						resetRevealViewState(child);
+						int itemIndentPx=isThreadedMode() ? ThreadBranchItemDecoration.getIndentPx(item.threadDepth) : 0;
+						child.setAlpha(0f);
+						if(itemIndentPx>0){
+							child.setTranslationX(dirSign*itemIndentPx);
+							child.setTranslationY(0f);
+						}else{
+							child.setTranslationX(0f);
+							child.setTranslationY(subtleOffsetY);
+						}
+						activeRevealViews.add(child);
+						child.animate()
+								.alpha(1f)
+								.translationX(0f)
+								.translationY(0f)
+								.setDuration(duration)
+								.setInterpolator(interpolator)
+								.setListener(new AnimatorListenerAdapter(){
+									@Override
+									public void onAnimationEnd(Animator animation){
+										child.animate().setListener(null);
+										clearRevealTransform(child);
+									}
+
+									@Override
+									public void onAnimationCancel(Animator animation){
+										child.animate().setListener(null);
+										clearRevealTransform(child);
+									}
+								})
+								.start();
+					}
+				}
+
+				if(threadBranchItemDecoration!=null){
+					threadBranchItemDecoration.animateLinesIn();
+				}
+				return true;
+			}
+		};
+		if(vto.isAlive()){
+			vto.addOnPreDrawListener(pendingRevealPreDrawListener);
+		}
 	}
 
 	private void runWithoutItemAnimations(Runnable action){
@@ -432,16 +713,7 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 				if(pendingRestoreLayoutListener==this)
 					pendingRestoreLayoutListener=null;
 				v.post(()->{
-					updateBottomSpacerHeight(false);
-					if(!rawAncestors.isEmpty() && list!=null && list.getLayoutManager() instanceof LinearLayoutManager llm){
-						int mainIdx=getMainStatusStartIndex();
-						if(mainIdx>0){
-							View mainView=llm.findViewByPosition(mainIdx);
-							if(mainView!=null && llm.getDecoratedTop(mainView)>list.getPaddingTop() && currentBottomSpacerHeight>0){
-								scrollToMainStatus(mainIdx, 0);
-							}
-						}
-					}
+					invalidateDecorationsSafely();
 					if(list!=null && pendingItemAnimator!=null && list.getItemAnimator()==null){
 						list.setItemAnimator(pendingItemAnimator);
 					}
@@ -454,83 +726,71 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 		list.addOnLayoutChangeListener(pendingRestoreLayoutListener);
 	}
 
-	private int getMainStatusStartIndex(){
-		if(mainStatus==null || mainStatus.id==null)
-			return -1;
+	private static final class ScrollAnchor{
+		final String parentID;
+		final StatusDisplayItem.Type type;
+		final int typeOccurrence;
+		final int topOffset;
+
+		ScrollAnchor(String parentID, StatusDisplayItem.Type type, int typeOccurrence, int topOffset){
+			this.parentID=parentID;
+			this.type=type;
+			this.typeOccurrence=typeOccurrence;
+			this.topOffset=topOffset;
+		}
+	}
+
+	private ScrollAnchor captureScrollAnchor(){
+		if(list==null || displayItems.isEmpty())
+			return null;
+		int paddingTop=list.getPaddingTop();
+		for(int i=0; i<list.getChildCount(); i++){
+			View child=list.getChildAt(i);
+			RecyclerView.ViewHolder holder=list.getChildViewHolder(child);
+			if(!(holder instanceof StatusDisplayItem.Holder<?> itemHolder))
+				continue;
+			int pos=holder.getAbsoluteAdapterPosition();
+			StatusDisplayItem item=(pos>=0 && pos<displayItems.size()) ? displayItems.get(pos) : itemHolder.getItem();
+			if(item==null || item.parentID==null)
+				continue;
+			int occurrence=0;
+			if(pos>=0 && pos<displayItems.size()){
+				for(int j=0; j<pos; j++){
+					StatusDisplayItem prev=displayItems.get(j);
+					if(item.parentID.equals(prev.parentID) && prev.getType()==item.getType()){
+						occurrence++;
+					}
+				}
+			}
+			return new ScrollAnchor(item.parentID, item.getType(), occurrence, child.getTop()-paddingTop);
+		}
+		return null;
+	}
+
+	private void restoreScrollAnchor(ScrollAnchor anchor){
+		if(anchor==null || list==null || displayItems.isEmpty())
+			return;
+		int seen=0;
+		int targetPos=-1;
+		int fallbackParentPos=-1;
 		for(int i=0; i<displayItems.size(); i++){
-			if(mainStatus.id.equals(displayItems.get(i).parentID))
-				return i;
-		}
-		return -1;
-	}
-
-	private void setBottomSpacerHeight(int height){
-		if(bottomSpacerView==null)
-			return;
-		int clamped=Math.max(0, height);
-		boolean changed=currentBottomSpacerHeight!=clamped;
-		ViewGroup.LayoutParams lp=bottomSpacerView.getLayoutParams();
-		if(lp==null){
-			bottomSpacerView.setMinimumHeight(clamped);
-			bottomSpacerView.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, clamped));
-			currentBottomSpacerHeight=clamped;
-			if(list!=null && !list.isInLayout()){
-				list.requestLayout();
+			StatusDisplayItem item=displayItems.get(i);
+			if(anchor.parentID.equals(item.parentID)){
+				if(fallbackParentPos==-1)
+					fallbackParentPos=i;
+				if(item.getType()==anchor.type){
+					if(seen==anchor.typeOccurrence){
+						targetPos=i;
+						break;
+					}
+					seen++;
+				}
 			}
-			return;
 		}
-		if(lp.height!=clamped || bottomSpacerView.getMinimumHeight()!=clamped){
-			lp.height=clamped;
-			bottomSpacerView.setMinimumHeight(clamped);
-			bottomSpacerView.setLayoutParams(lp);
-			changed=true;
-		}
-		currentBottomSpacerHeight=clamped;
-		if(changed && list!=null && !list.isInLayout()){
-			list.requestLayout();
-		}
-	}
-
-	private void updateBottomSpacerHeight(boolean initialEstimate){
-		if(bottomSpacerView==null || list==null)
-			return;
-		if(rawAncestors.isEmpty() || displayItems.isEmpty()){
-			setBottomSpacerHeight(0);
-			return;
-		}
-		int listHeight=list.getHeight()-list.getPaddingTop()-list.getPaddingBottom();
-		if(listHeight<=0)
-			return;
-		if(initialEstimate){
-			setBottomSpacerHeight(listHeight);
-			return;
-		}
-		int mainStartIndex=getMainStatusStartIndex();
-		if(mainStartIndex<=0){
-			setBottomSpacerHeight(0);
-			return;
-		}
-		RecyclerView.LayoutManager lm=list.getLayoutManager();
-		if(!(lm instanceof LinearLayoutManager llm))
-			return;
-		int lastIndex=displayItems.size()-1;
-		View mainView=llm.findViewByPosition(mainStartIndex);
-		View lastView=llm.findViewByPosition(lastIndex);
-		if(mainView!=null && lastView!=null){
-			int mainTop=lm.getDecoratedTop(mainView);
-			int lastBottom=lm.getDecoratedBottom(lastView);
-			int tailHeight=Math.max(0, lastBottom-mainTop);
-			setBottomSpacerHeight(Math.max(0, listHeight-tailHeight));
-		}else if(mainView!=null){
-			int mainTop=lm.getDecoratedTop(mainView);
-			if(mainTop<=list.getPaddingTop()){
-				setBottomSpacerHeight(0);
-			}
-		}else{
-			int firstVisible=llm.findFirstVisibleItemPosition();
-			if(firstVisible!=RecyclerView.NO_POSITION && firstVisible>mainStartIndex){
-				setBottomSpacerHeight(0);
-			}
+		if(targetPos==-1)
+			targetPos=fallbackParentPos;
+		if(targetPos>=0){
+			scrollToMainStatus(targetPos, anchor.topOffset);
 		}
 	}
 
@@ -549,6 +809,73 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 	}
 
 	private void rebuildThreadedDisplayItems(boolean scrollToMain, boolean incrementalInsert, int topOffset){
+		if(hasFullThreadTree && threadRootStatus!=null){
+			List<Status> visibleStatuses=new ArrayList<>();
+			int collapsedAtDepth=Integer.MAX_VALUE;
+			for(ThreadNode node : orderedDescendantNodes){
+				if(node.depth>collapsedAtDepth){
+					continue;
+				}
+				collapsedAtDepth=Integer.MAX_VALUE;
+				visibleStatuses.add(node.status);
+				if(collapsedStatusIds.contains(node.status.id) && node.totalDescendantCount>0){
+					collapsedAtDepth=node.depth;
+				}
+			}
+
+			ancestryMap.clear();
+			for(NeighborAncestryInfo i : mapNeighborhoodAncestry(visibleStatuses)){
+				ancestryMap.put(i.status.id, i);
+			}
+
+			data.clear();
+			data.addAll(visibleStatuses);
+
+			for(Status s : data){
+				addAccountToKnown(s);
+			}
+
+			List<StatusDisplayItem> rebuiltItems=new ArrayList<>();
+			int mainStartIndex=-1;
+			for(Status s : visibleStatuses){
+				if(s.id.equals(mainStatus.id)){
+					mainStartIndex=rebuiltItems.size();
+				}
+				rebuiltItems.addAll(buildDisplayItems(s));
+				if(collapsedStatusIds.contains(s.id)){
+					ThreadNode node=threadNodeMap.get(s.id);
+					if(node!=null && node.totalDescendantCount>0){
+						rebuiltItems.add(new ThreadCollapsedBranchDisplayItem(
+								s.id,
+								this,
+								node.totalDescendantCount,
+								node.depth,
+								()->toggleBranchCollapsed(s.id)
+						));
+					}
+				}
+			}
+
+			loadRelationships(data.stream().map(Status::getAccountID).filter(Objects::nonNull).collect(Collectors.toSet()));
+
+			displayItems.clear();
+			displayItems.addAll(rebuiltItems);
+
+			if(scrollToMain && !userHasScrolled && list!=null && list.hasFocus()){
+				list.clearFocus();
+			}
+			if(adapter!=null){
+				adapter.notifyDataSetChanged();
+			}
+			if(list!=null){
+				invalidateDecorationsSafely();
+				if(scrollToMain && !userHasScrolled && mainStartIndex>0){
+					scrollToMainStatus(mainStartIndex, topOffset);
+				}
+			}
+			return;
+		}
+
 		List<Status> visibleDescendants=new ArrayList<>();
 		int collapsedAtDepth=Integer.MAX_VALUE;
 		for(ThreadNode node : orderedDescendantNodes){
@@ -622,6 +949,7 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 				displayItems.remove(0);
 				adapter.notifyItemRemoved(0);
 			}
+			int mainItemsCount=displayItems.size();
 			if(!descendantItems.isEmpty()){
 				int descStart=displayItems.size();
 				displayItems.addAll(descendantItems);
@@ -631,9 +959,12 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 				displayItems.addAll(0, ancestorItems);
 				adapter.notifyItemRangeInserted(0, ancestorItems.size());
 			}
+			if(mainItemsCount>0){
+				adapter.notifyItemRangeChanged(ancestorItems.size(), mainItemsCount);
+			}
 			if(list!=null){
-				list.invalidateItemDecorations();
-				if(scrollToMain && mainStartIndex>0){
+				invalidateDecorationsSafely();
+				if(scrollToMain && !userHasScrolled && mainStartIndex>0){
 					scrollToMainStatus(mainStartIndex, topOffset);
 				}
 			}
@@ -650,29 +981,29 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 		displayItems.addAll(mainItems);
 		displayItems.addAll(descendantItems);
 
-		if(scrollToMain && list!=null && list.hasFocus()){
+		if(scrollToMain && !userHasScrolled && list!=null && list.hasFocus()){
 			list.clearFocus();
 		}
 		if(adapter!=null){
 			adapter.notifyDataSetChanged();
 		}
 		if(list!=null){
-			list.invalidateItemDecorations();
-			if(scrollToMain && mainStartIndex>0){
+			invalidateDecorationsSafely();
+			if(scrollToMain && !userHasScrolled && mainStartIndex>0){
 				scrollToMainStatus(mainStartIndex, topOffset);
-			}else if(!scrollToMain){
-				list.post(()->updateBottomSpacerHeight(false));
 			}
 		}
 	}
 
 	@Override
 	public void rebuildAllDisplayItems(){
-		if(isThreadedMode() && (!rawAncestors.isEmpty() || !rawDescendants.isEmpty())){
+		if(isThreadedMode() && (hasFullThreadTree || !rawAncestors.isEmpty() || !rawDescendants.isEmpty())){
+			rebuildDescendantTree();
 			rebuildThreadedDisplayItems(false);
 			return;
 		}
 		super.rebuildAllDisplayItems();
+		invalidateDecorationsSafely();
 	}
 
 	@Override
@@ -683,6 +1014,8 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 
 	@Override
 	protected void doLoadData(int offset, int count){
+		cancelRootContextRequest();
+		pendingRootResult=null;
 		if(preview && replyTo==null){
 			result=new StatusContext();
 			result.descendants=Collections.emptyList();
@@ -699,10 +1032,190 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 							result.ancestors.add(replyTo);
 						}
 						ThreadFragment.this.result = result;
+						if(!preview && result.ancestors!=null && !result.ancestors.isEmpty()){
+							Status root=result.ancestors.get(0);
+							if(root!=null && root.id!=null && !root.id.equals(mainStatus.id)){
+								if(isThreadedMode()){
+									awaitingRootContext=true;
+									loadFullThreadContext(root);
+									return;
+								}
+								loadFullThreadContext(root);
+							}
+						}
+						awaitingRootContext=false;
 						maybeApplyContext();
 					}
 				})
 				.exec(accountID);
+	}
+
+	private void loadFullThreadContext(Status root){
+		if(rootContextRequest!=null){
+			rootContextRequest.cancel();
+			rootContextRequest=null;
+		}
+		GetStatusContext req=new GetStatusContext(root.id);
+		rootContextRequest=req;
+		req.setCallback(new Callback<>(){
+			@Override
+			public void onSuccess(StatusContext rootResult){
+				if(rootContextRequest!=req)
+					return;
+				rootContextRequest=null;
+				awaitingRootContext=false;
+				if(getContext()==null)
+					return;
+				if(result!=null || !transitionFinished){
+					pendingRootResult=rootResult;
+					if(result!=null){
+						maybeApplyContext();
+					}
+					return;
+				}
+				if(rootResult!=null){
+					applyFullThreadContext(rootResult);
+				}
+			}
+
+			@Override
+			public void onError(ErrorResponse error){
+				if(rootContextRequest!=req)
+					return;
+				rootContextRequest=null;
+				awaitingRootContext=false;
+				if(getContext()==null)
+					return;
+				if(result!=null){
+					maybeApplyContext();
+				}
+			}
+		}).exec(accountID);
+	}
+
+	private void mergeFullThreadStatuses(Status root, StatusContext rootResult, Map<String, Status> existingById){
+		List<Status> rootAncestors=rootResult.ancestors!=null ? new ArrayList<>(rootResult.ancestors) : new ArrayList<>();
+		List<Status> rootDescendants=rootResult.descendants!=null ? new ArrayList<>(rootResult.descendants) : new ArrayList<>();
+
+		filterStatuses(rootAncestors);
+		filterStatuses(rootDescendants);
+		restoreStatusStates(rootAncestors, existingById);
+		restoreStatusStates(rootDescendants, existingById);
+
+		Map<String, Status> merged=new LinkedHashMap<>();
+		for(Status s : rootAncestors){
+			if(s!=null && s.id!=null && !s.id.equals(mainStatus.id)){
+				merged.putIfAbsent(s.id, s);
+				ancestorIds.add(s.id);
+			}
+		}
+		if(root!=null && root.id!=null && !root.id.equals(mainStatus.id)){
+			merged.putIfAbsent(root.id, root);
+		}
+		for(Status s : rawAncestors){
+			if(s!=null && s.id!=null && !s.id.equals(mainStatus.id)){
+				merged.putIfAbsent(s.id, s);
+			}
+		}
+		if(mainStatus!=null && mainStatus.id!=null){
+			merged.put(mainStatus.id, mainStatus);
+		}
+		for(Status s : rawDescendants){
+			if(s!=null && s.id!=null && !s.id.equals(mainStatus.id)){
+				merged.putIfAbsent(s.id, s);
+			}
+		}
+		for(Status s : rootDescendants){
+			if(s==null || s.id==null)
+				continue;
+			if(mainStatus!=null && s.id.equals(mainStatus.id)){
+				if(mainStatus.inReplyToId==null && s.inReplyToId!=null)
+					mainStatus.inReplyToId=s.inReplyToId;
+				if(mainStatus.inReplyToAccountId==null && s.inReplyToAccountId!=null)
+					mainStatus.inReplyToAccountId=s.inReplyToAccountId;
+				continue;
+			}
+			merged.putIfAbsent(s.id, s);
+		}
+
+		Status resolvedRoot=root;
+		if(!rootAncestors.isEmpty() && rootAncestors.get(0)!=null && rootAncestors.get(0).id!=null){
+			resolvedRoot=rootAncestors.get(0);
+		}
+		threadRootStatus=resolvedRoot!=null ? merged.getOrDefault(resolvedRoot.id, resolvedRoot) : null;
+		rawFullThreadStatuses.clear();
+		rawFullThreadStatuses.addAll(merged.values());
+		hasFullThreadTree=threadRootStatus!=null && threadRootStatus.id!=null;
+	}
+
+	private void applyFullThreadContext(StatusContext rootResult){
+		if(getContext()==null || rootResult==null || rawAncestors.isEmpty())
+			return;
+		Status root=rawAncestors.get(0);
+		if(root==null || root.id==null || root.id.equals(mainStatus.id))
+			return;
+
+		Map<String, Status> existingById=new HashMap<>(data.size()+rawAncestors.size()+rawDescendants.size()+rawFullThreadStatuses.size());
+		for(Status s : data) if(s!=null && s.id!=null) existingById.put(s.id, s);
+		for(Status s : rawAncestors) if(s!=null && s.id!=null) existingById.put(s.id, s);
+		for(Status s : rawDescendants) if(s!=null && s.id!=null) existingById.put(s.id, s);
+		for(Status s : rawFullThreadStatuses) if(s!=null && s.id!=null) existingById.put(s.id, s);
+
+		mergeFullThreadStatuses(root, rootResult, existingById);
+		if(!hasFullThreadTree)
+			return;
+
+		final boolean shouldScrollToMain=!userHasScrolled;
+		final ScrollAnchor anchor=shouldScrollToMain ? null : captureScrollAnchor();
+
+		if(isThreadedMode()){
+			rebuildDescendantTree();
+			runWithoutItemAnimations(()->{
+				rebuildThreadedDisplayItems(shouldScrollToMain, false, 0);
+				if(!shouldScrollToMain){
+					restoreScrollAnchor(anchor);
+				}
+			});
+			return;
+		}
+
+		rebuildDescendantTree();
+		List<Status> orderedFlat=new ArrayList<>(orderedDescendantNodes.size());
+		for(ThreadNode node : orderedDescendantNodes){
+			orderedFlat.add(node.status);
+		}
+		if(orderedFlat.isEmpty())
+			return;
+
+		runWithoutItemAnimations(()->{
+			ancestryMap.clear();
+			for(NeighborAncestryInfo i : mapNeighborhoodAncestry(orderedFlat)){
+				ancestryMap.put(i.status.id, i);
+			}
+			data.clear();
+			data.addAll(orderedFlat);
+			for(Status s : data){
+				addAccountToKnown(s);
+			}
+			displayItems.clear();
+			int mainStartIndex=-1;
+			for(Status s : orderedFlat){
+				if(s.id.equals(mainStatus.id)){
+					mainStartIndex=displayItems.size();
+				}
+				displayItems.addAll(buildDisplayItems(s));
+			}
+			loadRelationships(data.stream().map(Status::getAccountID).filter(Objects::nonNull).collect(Collectors.toSet()));
+			if(adapter!=null){
+				adapter.notifyDataSetChanged();
+			}
+			invalidateDecorationsSafely();
+			if(shouldScrollToMain && mainStartIndex>0){
+				scrollToMainStatus(mainStartIndex, 0);
+			}else if(!shouldScrollToMain){
+				restoreScrollAnchor(anchor);
+			}
+		});
 	}
 
 	private void loadMainStatus() {
@@ -746,12 +1259,13 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 
 	}
 	protected void maybeApplyContext() {
-		if (!transitionFinished || result == null || getContext() == null) return;
+		if (!transitionFinished || result == null || awaitingRootContext || getContext() == null) return;
 		Map<String, Status> oldData = null;
 		if(refreshing){
-			oldData = new HashMap<>(data.size() + rawDescendants.size());
+			oldData = new HashMap<>(data.size() + rawDescendants.size() + rawFullThreadStatuses.size());
 			for (Status s : data) oldData.put(s.id, s);
 			for (Status s : rawDescendants) oldData.put(s.id, s);
+			for (Status s : rawFullThreadStatuses) oldData.put(s.id, s);
 		}
 
 		if (isInstanceAkkoma() && !isThreadedMode()) sortStatusContext(mainStatus, result);
@@ -770,19 +1284,40 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 		}
 		rawDescendants.clear();
 		rawDescendants.addAll(result.descendants);
+		hasFullThreadTree=false;
+		threadRootStatus=null;
+		rawFullThreadStatuses.clear();
 
 		final StatusContext contextResult=result;
 		result=null;
+		final StatusContext readyRootResult=pendingRootResult;
+		pendingRootResult=null;
 		final boolean wasRefreshing=refreshing;
-		final int topOffset=wasRefreshing ? 0 : getCurrentMainStatusTopOffset();
+		if(wasRefreshing){
+			userHasScrolled=false;
+		}
+		final boolean shouldScrollToMain=!userHasScrolled;
+		final int topOffset=(wasRefreshing || !shouldScrollToMain) ? 0 : getCurrentMainStatusTopOffset();
+
+		if(readyRootResult!=null && !rawAncestors.isEmpty()){
+			Status root=rawAncestors.get(0);
+			if(root!=null && root.id!=null && !root.id.equals(mainStatus.id)){
+				mergeFullThreadStatuses(root, readyRootResult, oldData);
+			}
+		}
 
 		if(isThreadedMode()){
 			rebuildDescendantTree();
+			boolean hasNewContextItems=hasFullThreadTree || !rawAncestors.isEmpty() || !rawDescendants.isEmpty();
 			runWithoutItemAnimations(()->{
 				if(footerProgress!=null)
 					footerProgress.setVisibility(View.GONE);
-				updateBottomSpacerHeight(true);
-				rebuildThreadedDisplayItems(true, !wasRefreshing, topOffset);
+				rebuildThreadedDisplayItems(shouldScrollToMain, !wasRefreshing && !hasFullThreadTree, topOffset);
+				if(!wasRefreshing && !hasPlayedInitialContextReveal && hasNewContextItems){
+					scheduleInitialContextReveal();
+				}else if(threadBranchItemDecoration!=null){
+					threadBranchItemDecoration.markRevealCompleted();
+				}
 				dataLoaded();
 				if(wasRefreshing){
 					refreshDone();
@@ -791,10 +1326,53 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 			return;
 		}
 
+		if(hasFullThreadTree){
+			rebuildDescendantTree();
+			List<Status> orderedFlat=new ArrayList<>(orderedDescendantNodes.size());
+			for(ThreadNode node : orderedDescendantNodes){
+				orderedFlat.add(node.status);
+			}
+			runWithoutItemAnimations(()->{
+				if(footerProgress!=null)
+					footerProgress.setVisibility(View.GONE);
+				ancestryMap.clear();
+				for(NeighborAncestryInfo i : mapNeighborhoodAncestry(orderedFlat)){
+					ancestryMap.put(i.status.id, i);
+				}
+				data.clear();
+				data.addAll(orderedFlat);
+				for(Status s : data){
+					addAccountToKnown(s);
+				}
+				displayItems.clear();
+				int mainStartIndex=-1;
+				for(Status s : orderedFlat){
+					if(s.id.equals(mainStatus.id)){
+						mainStartIndex=displayItems.size();
+					}
+					displayItems.addAll(buildDisplayItems(s));
+				}
+				loadRelationships(data.stream().map(Status::getAccountID).filter(Objects::nonNull).collect(Collectors.toSet()));
+				dataLoaded();
+				if(wasRefreshing){
+					refreshDone();
+					if(list!=null && list.hasFocus())
+						list.clearFocus();
+				}
+				if(adapter!=null){
+					adapter.notifyDataSetChanged();
+				}
+				invalidateDecorationsSafely();
+				if(shouldScrollToMain && mainStartIndex>0){
+					scrollToMainStatus(mainStartIndex, topOffset);
+				}
+			});
+			return;
+		}
+
 		runWithoutItemAnimations(()->{
 			if(footerProgress!=null)
 				footerProgress.setVisibility(View.GONE);
-			updateBottomSpacerHeight(true);
 
 			if(wasRefreshing){
 				data.clear();
@@ -832,7 +1410,8 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 				adapter.notifyDataSetChanged();
 			}
 			int mainStartIndex=displayItems.size()-count;
-			if(mainStartIndex>0){
+			invalidateDecorationsSafely();
+			if(shouldScrollToMain && mainStartIndex>0){
 				scrollToMainStatus(mainStartIndex, topOffset);
 			}
 		});
@@ -862,16 +1441,26 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 
 		mainStatus = updatedStatus;
 		updatedStatus = null;
+		for(int i=0; i<rawFullThreadStatuses.size(); i++){
+			Status s=rawFullThreadStatuses.get(i);
+			if(s!=null && mainStatus.id.equals(s.id)){
+				rawFullThreadStatuses.set(i, mainStatus);
+				break;
+			}
+		}
 		E.post(event);
 		return event;
 	}
 
 	public static List<NeighborAncestryInfo> mapNeighborhoodAncestry(Status mainStatus, StatusContext context) {
-		List<NeighborAncestryInfo> ancestry = new ArrayList<>();
-
 		List<Status> statuses = new ArrayList<>(context.ancestors);
 		statuses.add(mainStatus);
 		statuses.addAll(context.descendants);
+		return mapNeighborhoodAncestry(statuses);
+	}
+
+	private static List<NeighborAncestryInfo> mapNeighborhoodAncestry(List<Status> statuses) {
+		List<NeighborAncestryInfo> ancestry = new ArrayList<>();
 
 		int count = statuses.size();
 		for (int index = 0; index < count; index++) {
@@ -974,55 +1563,26 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 		if(!loaded)
 			footerProgress.setVisibility(View.VISIBLE);
 
-		list.addItemDecoration(new ThreadBranchItemDecoration(this));
-		bottomSpacerView=new View(getActivity());
-		bottomSpacerView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-		if(list instanceof UsableRecyclerView usableList){
-			usableList.addFooterView(bottomSpacerView);
-			bottomSpacerView.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
-			RecyclerView.Adapter<?> realAdapter=usableList.getRealAdapter();
-			if(realAdapter!=null){
-				realAdapter.notifyDataSetChanged();
-			}
+		threadBranchItemDecoration=new ThreadBranchItemDecoration(this);
+		if(loaded || hasPlayedInitialContextReveal){
+			threadBranchItemDecoration.markRevealCompleted();
+			hasPlayedInitialContextReveal=true;
 		}
-		list.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom)->{
-			if((bottom-top)!=(oldBottom-oldTop)){
-				v.post(()->updateBottomSpacerHeight(false));
+		list.addItemDecoration(threadBranchItemDecoration);
+		list.setRecyclerListener(holder->{
+			if(holder!=null && activeRevealViews.contains(holder.itemView)){
+				resetRevealViewState(holder.itemView);
 			}
 		});
-		if(adapter!=null){
-			bottomSpacerObserver=new RecyclerView.AdapterDataObserver(){
-				private void scheduleUpdate(){
-					if(loaded && !rawAncestors.isEmpty() && pendingItemAnimator==null && list!=null){
-						list.post(()->updateBottomSpacerHeight(false));
-					}
+		userScrollListener=new RecyclerView.OnScrollListener(){
+			@Override
+			public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState){
+				if(newState==RecyclerView.SCROLL_STATE_DRAGGING){
+					userHasScrolled=true;
 				}
-
-				@Override
-				public void onChanged(){
-					scheduleUpdate();
-				}
-
-				@Override
-				public void onItemRangeChanged(int positionStart, int itemCount){
-					scheduleUpdate();
-				}
-
-				@Override
-				public void onItemRangeInserted(int positionStart, int itemCount){
-					scheduleUpdate();
-				}
-
-				@Override
-				public void onItemRangeRemoved(int positionStart, int itemCount){
-					scheduleUpdate();
-				}
-			};
-			adapter.registerAdapterDataObserver(bottomSpacerObserver);
-		}
-		if(loaded && !rawAncestors.isEmpty()){
-			list.post(()->updateBottomSpacerHeight(false));
-		}
+			}
+		};
+		list.addOnScrollListener(userScrollListener);
 		list.setItemAnimator(new BetterItemAnimator() {
 			@Override
 			public void onAnimationFinished(@NonNull RecyclerView.ViewHolder viewHolder) {
@@ -1061,11 +1621,33 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 		if (status.inReplyToId == null) return;
 		if(isThreadedMode()){
 			boolean belongsToThread=mainStatus.id.equals(status.inReplyToId)
+					|| (threadRootStatus!=null && threadRootStatus.id.equals(status.inReplyToId))
 					|| getStatusByID(status.inReplyToId)!=null
 					|| threadNodeMap.containsKey(status.inReplyToId);
 			if(!belongsToThread)
 				return;
-			rawDescendants.add(status);
+			boolean alreadyInDescendants=false;
+			for(Status existing : rawDescendants){
+				if(existing!=null && status.id.equals(existing.id)){
+					alreadyInDescendants=true;
+					break;
+				}
+			}
+			if(!alreadyInDescendants){
+				rawDescendants.add(status);
+			}
+			if(hasFullThreadTree){
+				boolean alreadyInFull=false;
+				for(Status existing : rawFullThreadStatuses){
+					if(existing!=null && status.id.equals(existing.id)){
+						alreadyInFull=true;
+						break;
+					}
+				}
+				if(!alreadyInFull){
+					rawFullThreadStatuses.add(status);
+				}
+			}
 			collapsedStatusIds.remove(status.inReplyToId);
 			rebuildDescendantTree();
 			rebuildThreadedDisplayItems(false);
@@ -1120,9 +1702,7 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 		displayItems.addAll(nextDisplayItemsIndex, buildDisplayItems(status));
 		data.add(nextDataIndex, status);
 		adapter.notifyDataSetChanged();
-		if(list!=null){
-			list.post(()->updateBottomSpacerHeight(false));
-		}
+		invalidateDecorationsSafely();
 	}
 
 	public Status getMainStatus(){

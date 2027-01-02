@@ -141,8 +141,9 @@ public class FooterStatusDisplayItem extends StatusDisplayItem{
 			bookmark.setSelected(item.status.bookmarked);
 			boost.setEnabled(item.status.isReblogPermitted(item.accountID));
 
-			int nextPos = getAbsoluteAdapterPosition() + 1;
-			boolean nextIsWarning = item.parentFragment.getDisplayItems().size() > nextPos &&
+			int adapterPos = getAbsoluteAdapterPosition();
+			int nextPos = adapterPos >= 0 ? adapterPos + 1 : -1;
+			boolean nextIsWarning = nextPos >= 0 && item.parentFragment.getDisplayItems().size() > nextPos &&
 					item.parentFragment.getDisplayItems().get(nextPos) instanceof WarningFilteredStatusDisplayItem;
 			boolean condenseBottom = !item.isMainStatus && item.hasDescendantNeighbor &&
 					!nextIsWarning;

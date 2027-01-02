@@ -597,12 +597,26 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 			throw new IllegalStateException("Can't find all poll items in displayItems");
 		List<StatusDisplayItem> pollItems=displayItems.subList(firstOptionIndex, footerIndex+1);
 		int prevSize=pollItems.size();
+		StatusDisplayItem template=pollItems.get(0);
+		int threadDepth=template.threadDepth;
+		boolean hasDescendantNeighbor=template.hasDescendantNeighbor;
+		boolean hasAncestoringNeighbor=template.hasAncestoringNeighbor;
+		boolean isMainStatus=template.isMainStatus;
+		boolean isDirectDescendant=template.isDirectDescendant;
+		boolean inset=template.inset;
+		boolean isForQuote=template.isForQuote;
 		if(spoilerItem!=null){
 			spoilerFirstOptionIndex=spoilerItem.contentItems.indexOf(pollItems.get(0));
 			spoilerFooterIndex=spoilerItem.contentItems.indexOf(pollItems.get(pollItems.size()-1));
 		}
 		pollItems.clear();
 		StatusDisplayItem.buildPollItems(itemID, this, poll, status, pollItems);
+		for(StatusDisplayItem newItem : pollItems){
+			newItem.threadDepth=threadDepth;
+			newItem.setAncestryInfo(hasDescendantNeighbor, hasAncestoringNeighbor, isMainStatus, isDirectDescendant);
+			newItem.inset=inset;
+			newItem.isForQuote=isForQuote;
+		}
 		if(spoilerItem!=null){
 			spoilerItem.contentItems.subList(spoilerFirstOptionIndex, spoilerFooterIndex+1).clear();
 			spoilerItem.contentItems.addAll(spoilerFirstOptionIndex, pollItems);
@@ -613,6 +627,8 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 		}else{
 			adapter.notifyItemRangeChanged(firstOptionIndex, pollItems.size());
 		}
+		if(list!=null)
+			list.invalidateItemDecorations();
 	}
 
 	public void onPollOptionClick(PollOptionStatusDisplayItem.Holder holder){
@@ -723,6 +739,8 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 
 		adapter.notifyItemRangeRemoved(items.first, prevSize);
 		adapter.notifyItemRangeInserted(items.first, newItems.size());
+		if(list!=null)
+			list.invalidateItemDecorations();
 	}
 
 	public void removeStatus(DisplayItemsParent parent) {

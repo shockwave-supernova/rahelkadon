@@ -160,6 +160,8 @@ public abstract class StatusListFragment extends BaseStatusListFragment<Status> 
 						adapter.notifyItemRangeChanged(start, newSize);
 						adapter.notifyItemRangeRemoved(start+newSize, oldSize-newSize);
 					}
+					if(list!=null)
+						list.invalidateItemDecorations();
 					break;
 				}
 				i++;
