@@ -555,6 +555,14 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 		return false;
 	}
 
+	protected boolean shouldSuppressDividerForDescendantNeighbor(){
+		return true;
+	}
+
+	protected boolean needTrailingDivider(RecyclerView.ViewHolder lastHolder){
+		return false;
+	}
+
 	public abstract void onItemClick(String id);
 
 	protected void updatePoll(String itemID, Status status, Poll poll){
@@ -1286,8 +1294,6 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 
 		@Override
 		public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state){
-			if(!GlobalUserPreferences.showDividers)
-				return;
 			liveByAdapterPos.clear();
 			liveHolders.clear();
 			for(int i=0; i<parent.getChildCount(); i++){
@@ -1305,7 +1311,7 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 					liveByAdapterPos.put(pos, holder);
 				}
 			}
-			if(liveByAdapterPos.size()<2)
+			if(liveByAdapterPos.isEmpty())
 				return;
 			liveHolders.addAll(liveByAdapterPos.values());
 			liveHolders.sort((a, b)->Integer.compare(a.getAbsoluteAdapterPosition(), b.getAbsoluteAdapterPosition()));
@@ -1314,6 +1320,15 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 				RecyclerView.ViewHolder siblingHolder=liveHolders.get(i+1);
 				if(needDrawDivider(holder, siblingHolder)){
 					drawDivider(holder.itemView, siblingHolder.itemView, holder, siblingHolder, parent, c, dividerPaint);
+				}
+			}
+			for(int i=liveHolders.size()-1; i>=0; i--){
+				RecyclerView.ViewHolder lastHolder=liveHolders.get(i);
+				if(lastHolder instanceof StatusDisplayItem.Holder<?>){
+					if(needTrailingDivider(lastHolder)){
+						drawDivider(lastHolder.itemView, null, lastHolder, null, parent, c, dividerPaint);
+					}
+					break;
 				}
 			}
 		}
@@ -1330,7 +1345,7 @@ public abstract class BaseStatusListFragment<T extends DisplayItemsParent> exten
 					return false;
 				if((ih instanceof HashtagStatusDisplayItem.Holder || ih instanceof AccountStatusDisplayItem.Holder) && (sh instanceof HashtagStatusDisplayItem.Holder || sh instanceof AccountStatusDisplayItem.Holder))
 					return false;
-				if (!ih.getItem().isMainStatus && ih.getItem().hasDescendantNeighbor) return false;
+				if (shouldSuppressDividerForDescendantNeighbor() && !ih.getItem().isMainStatus && ih.getItem().hasDescendantNeighbor) return false;
 				return (!ih.getItemID().equals(sh.getItemID()) || sh instanceof ExtendedFooterStatusDisplayItem.Holder) && ih.getItem().getType()!=StatusDisplayItem.Type.GAP;
 			}
 			return false;

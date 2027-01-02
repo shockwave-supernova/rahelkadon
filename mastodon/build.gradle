@@ -10,8 +10,8 @@ android {
 		applicationId "org.joinmastodon.android.rahelkadon"
 		minSdk 23
 		targetSdk 34
-		versionCode 113
-		versionName "2.3.0+fork.113.rahelkadon"
+		versionCode 114
+		versionName "2.3.0+fork.114.rahelkadon"
 		testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += ['en', 'ru', 'ru-rRU']
     }

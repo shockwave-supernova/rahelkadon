@@ -32,6 +32,7 @@ import org.joinmastodon.android.api.session.AccountSession;
 import org.joinmastodon.android.api.session.AccountSessionManager;
 import org.joinmastodon.android.fragments.BaseStatusListFragment;
 import org.joinmastodon.android.fragments.ComposeFragment;
+import org.joinmastodon.android.fragments.ThreadFragment;
 import org.joinmastodon.android.model.Instance;
 import org.joinmastodon.android.model.Status;
 import org.joinmastodon.android.model.StatusPrivacy;
@@ -145,7 +146,8 @@ public class FooterStatusDisplayItem extends StatusDisplayItem{
 			int nextPos = adapterPos >= 0 ? adapterPos + 1 : -1;
 			boolean nextIsWarning = nextPos >= 0 && item.parentFragment.getDisplayItems().size() > nextPos &&
 					item.parentFragment.getDisplayItems().get(nextPos) instanceof WarningFilteredStatusDisplayItem;
-			boolean condenseBottom = !item.isMainStatus && item.hasDescendantNeighbor &&
+			boolean condenseBottom = !(item.parentFragment instanceof ThreadFragment)
+					&& !item.isMainStatus && item.hasDescendantNeighbor &&
 					!nextIsWarning;
 
 			ColorStateList color=item.parentFragment.getResources().getColorStateList(

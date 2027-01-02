@@ -66,7 +66,7 @@ public class GlobalUserPreferences{
 	public static ColorPreference color;
 	public static boolean likeIcon;
 
-	public static boolean showDividers;
+	public static final boolean showDividers=true;
 	public static boolean relocatePublishButton;
 	public static boolean defaultToUnlistedReplies;
 	public static boolean doubleTapToSearch;
@@ -150,7 +150,6 @@ public class GlobalUserPreferences{
 		likeIcon=prefs.getBoolean("likeIcon", false);
 
 		uniformNotificationIcon=prefs.getBoolean("uniformNotificationIcon", false);
-		showDividers =prefs.getBoolean("showDividers", false);
 		relocatePublishButton=prefs.getBoolean("relocatePublishButton", true);
 		defaultToUnlistedReplies=prefs.getBoolean("defaultToUnlistedReplies", false);
 		doubleTapToSearch =prefs.getBoolean("doubleTapToSearch", true);
@@ -235,7 +234,6 @@ public class GlobalUserPreferences{
 				.putBoolean("swapBookmarkWithBoostAction", swapBookmarkWithBoostAction)
 				.putBoolean("hapticFeedback", hapticFeedback)
 				.putBoolean("mentionRebloggerAutomatically", mentionRebloggerAutomatically)
-				.putBoolean("showDividers", showDividers)
 				.putBoolean("relocatePublishButton", relocatePublishButton)
 				.putBoolean("enableDeleteNotifications", enableDeleteNotifications)
 				.putBoolean("showPostsWithoutAlt", showPostsWithoutAlt)

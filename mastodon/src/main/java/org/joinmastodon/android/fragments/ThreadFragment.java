@@ -1568,6 +1568,8 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 			threadBranchItemDecoration.markRevealCompleted();
 			hasPlayedInitialContextReveal=true;
 		}
+		list.setClipToPadding(false);
+		list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), V.dp(12));
 		list.addItemDecoration(threadBranchItemDecoration);
 		list.setRecyclerListener(holder->{
 			if(holder!=null && activeRevealViews.contains(holder.itemView)){
@@ -1592,6 +1594,27 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 				maybeApplyMainStatus();
 			}
 		});
+	}
+
+	@Override
+	protected boolean shouldSuppressDividerForDescendantNeighbor(){
+		return false;
+	}
+
+	@Override
+	protected boolean needTrailingDivider(RecyclerView.ViewHolder lastHolder){
+		if(displayItems.isEmpty())
+			return false;
+		if(!(lastHolder instanceof StatusDisplayItem.Holder<?> sdi))
+			return false;
+		StatusDisplayItem item=sdi.getItem();
+		if(item==null || item.getType()==StatusDisplayItem.Type.GAP)
+			return false;
+		int pos=lastHolder.getAbsoluteAdapterPosition();
+		if(pos==RecyclerView.NO_POSITION || pos>=displayItems.size() || displayItems.get(pos)!=item){
+			pos=displayItems.indexOf(item);
+		}
+		return pos==displayItems.size()-1;
 	}
 
 	@Override
@@ -1791,9 +1814,17 @@ public class ThreadFragment extends StatusListFragment implements ProvidesAssist
 	}
 
 	@Override
+	protected boolean wantsOverlaySystemNavigation(){
+		return false;
+	}
+
+	@Override
 	public void onApplyWindowInsets(WindowInsets insets){
 		lastBottomInset=insets.getSystemWindowInsetBottom();
 		super.onApplyWindowInsets(UiUtils.applyBottomInsetToFixedView(replyContainer, insets));
+		if(list!=null){
+			list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), V.dp(12));
+		}
 	}
 
 	private void openReply(Status status, String accountID){
